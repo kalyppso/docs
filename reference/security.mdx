@@ -1,0 +1,38 @@
+---
+title: "Security model"
+description: "What KALYPSO protects against, how, and the limits you should know."
+---
+
+KALYPSO assumes an agent may be wrong, confused or steered by hostile input. It limits what a misbehaving agent can reach, see and spend. It does not make an agent trustworthy.
+
+## Threats and mitigations
+
+| Threat | Mitigation |
+|---|---|
+| An agent reads another namespace's data | Separate networks, vault keys and browser profiles per namespace. Every app command is checked against its namespace. |
+| An agent leaks a model API key | The key never enters a sandbox. The gateway adds it outside, and sandboxes hold only a short-lived KALYPSO key that is replaced at every start. |
+| An agent runs up costs | The gateway checks budgets before every request and refuses with HTTP 402. A loop guard pauses agents that repeat the same tool call. |
+| An agent escapes its container | Read-only root, all capabilities dropped, `no-new-privileges`, the engine's seccomp profile. |
+| An agent sends data out | `isolated` and `namespace` network modes have no internet. `internet` mode goes only through the egress proxy, which checks every host against your rules. |
+| An agent does something destructive | Every tool call is checked against your rules before it runs: block, ask you, or warn. If KALYPSO cannot be reached, the call is denied. |
+| An agent reads a secret it should only use | `on-request` secrets never enter the sandbox. An approved command runs as a separate user the agent cannot trace or read, and its output is redacted. |
+| An agent pushes to main | A `pre-push` hook and the default rules block it. Git credentials never enter the sandbox; the gateway answers only for the agent's linked repository. |
+| A secret ends up in a prompt | The gateway replaces the values of secrets sandboxes can read before a request leaves, and logs it. |
+| kalypso widens its own reach | Changes that widen reach (internet access, higher budgets, looser rules, granting secrets or MCP servers, deletions) wait for your yes, and can be undone from the chat. |
+| Someone else reaches server mode | It listens on loopback by default, needs a token, keeps the token out of URLs sent to the server, and signs session cookies. |
+
+## Limits
+
+These are known gaps, not bugs to report:
+
+- **Approved commands are code.** An `on-request` secret is given to the command you approve. If the agent wrote that command, it can send the value somewhere. Approve commands, not just secrets, and keep network rules tight.
+- **Redaction is a safety net.** The gateway finds secret values as written or JSON-escaped. A value the agent encodes, splits or reverses first is not recognised. Values under 6 characters are not matched.
+- **Secrets with the `agent` scope** are written into the sandbox, so every agent sharing that sandbox can read them.
+- **Plain-language rules** depend on the judge model's verdict. They fail closed, but a model can misjudge an action. Use command, file and host checks for anything that must hold.
+- **Containers are not VMs.** Sandboxes share the host kernel (or the engine's VM). Stronger isolation (microVMs) is planned, not built.
+- **Server mode is single-user.** Anyone with the token has full control. Without TLS in front, do not expose it beyond loopback. The vault's master key sits in the data volume next to the data.
+- **What you type in a terminal pane** is not checked against agent rules.
+
+## Audit
+
+Secret changes, deliveries, requests and redactions, sandbox and namespace changes, rule decisions, budget changes, gateway keys, terminal sessions, Git credential answers, GitHub API writes and every kalypso change are written to the audit log (**Settings → Audit log**). Secret values never appear in it.

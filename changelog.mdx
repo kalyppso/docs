@@ -1,0 +1,112 @@
+---
+title: "Changelog"
+description: "What changed in each release. Full notes are on GitHub Releases."
+---
+
+Each entry summarizes the release notes on [GitHub Releases](https://github.com/kalyppso/kalypso/releases), with links to the full comparison.
+
+<Update label="Unreleased" description="On main, in the next release">
+  - **Server mode.** `kalypso-server` runs the core without a desktop window and serves the UI to a browser, with token sign-in. `Dockerfile` and `compose.yml` run it next to a Docker engine of its own for sandboxes ([#193](https://github.com/kalyppso/kalypso/pull/193)). See [Server mode](/guides/server-mode).
+</Update>
+
+<Update label="v0.3.1-beta" description="12 December 2026">
+  - Prices for every provider's models, read from LiteLLM's public list and refreshed daily; usage read the same way for every provider.
+  - Effort and cache handling for every provider; a switch to refuse models with no known price.
+  - Spend shows each agent's cache hit rate and thinking share.
+  - OpenAI reasoning carried between turns; Gemini thought signatures kept through tool loops; runs fit small context windows.
+  - GitHub API calls kept inside the agent's linked repository.
+  - Recovery when the container engine stops, goes away or cannot be reached.
+  - The policy judge is metered, its model can be chosen, and KALYPSO warns when it cannot run.
+  - Skills from GitHub and the official catalog; MCP servers on every runtime.
+  - Inbox: notifications in one place, sent on to Slack, Discord, Teams, ntfy and webhooks.
+  - React 19 and the Astryx design system, with new app styles.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.3.0-beta...v0.3.1-beta)
+</Update>
+
+<Update label="v0.3.0-beta" description="5 December 2026">
+  - KALYPSO is licensed under MIT.
+  - Board tasks, any OpenAI-compatible provider, and the egress proxy for internet sandboxes.
+  - Errors and failures explained, with what to do next.
+  - Ask: attached files and images, stored chats, streaming replies and context chips.
+  - Agents get secrets, prompts, tools and skills from their own page.
+  - Delivered secrets kept out of model requests.
+  - Tasks checked by a command before review, and retried with notes when the check fails.
+  - kalypso manages KALYPSO with `kx`, asking before it widens reach, with Undo in the chat.
+  - Agent sessions stored by KALYPSO, portable across sandboxes and models.
+  - Real metrics on Pulse, live every 2 seconds.
+  - Long runs kept within the context window on any model; tool output trimmed; stuck loops stopped.
+  - Memory for every agent, with a small index, recall on demand and a graph view.
+  - Claude Code as an agent runtime.
+  - Linked agents message each other, with a live health check.
+  - Changes: real commits, pull requests and CI from GitHub and GitLab.
+  - MCP servers for kalypso and the crew, with a catalog of common ones.
+  - A spoken tour of the app.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.2.2-beta.rc.1...v0.3.0-beta)
+</Update>
+
+<Update label="v0.2.2-beta.rc.1" description="13 November 2026">
+  - The wireframe logo as SVG everywhere.
+  - Every button does what it says.
+  - Prices corrected for newer Claude models.
+  - The master agent, kalypso, and a chat with it; the Playbook, memory and new page names.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.2.1-beta...v0.2.2-beta.rc.1)
+</Update>
+
+<Update label="v0.2.1-beta" description="7 November 2026">
+  - Agents on any OpenAI-compatible model.
+  - Podman Desktop and Docker Desktop found, and connected without a restart.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.2.0...v0.2.1-beta)
+</Update>
+
+<Update label="v0.2.0" description="6 November 2026">
+  - New wireframe logo and app icons; a black, white and grey default theme.
+  - First-run setup.
+  - Auto-update.
+  - GitHub accounts, by sign-in or token, per namespace.
+  - Repository-linked agents, with Git credentials only through the gateway.
+  - Loading skeletons, one status language and a live contrast check.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.1.3...v0.2.0)
+</Update>
+
+<Update label="v0.1.3" description="5 November 2026">
+  - No sample data in the desktop app.
+  - On-request secrets through the secret gateway.
+  - Sandboxes reach the gateway on Docker Desktop and Podman machine.
+  - Sidebar icon rail, and left, right or top navigation.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.1.2...v0.1.3)
+</Update>
+
+<Update label="v0.1.2" description="4 November 2026">
+  - The Claude Agent SDK runtime.
+  - A universal macOS installer.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.1.1...v0.1.2)
+</Update>
+
+<Update label="v0.1.1" description="4 November 2026">
+  - Plain-language rules enforced by the policy judge.
+  - The agent runtime interface and supervisor.
+  - A frameless window that opens on its first painted frame.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/compare/v0.1.0...v0.1.1)
+</Update>
+
+<Update label="v0.1.0" description="31 October 2026">
+  The first release:
+
+  - Namespaces that cannot reach each other.
+  - The vault, with namespace secrets delivered into sandboxes as files.
+  - Sandboxes behind a provider interface, with live status and port forwarding.
+  - The model gateway, with virtual keys, metering and budgets.
+  - The policy engine, with approvals.
+  - Split terminals with real shells in sandboxes.
+  - The audit log, preferences, themes and the tracker board.
+
+  [Full changelog](https://github.com/kalyppso/kalypso/commits/v0.1.0)
+</Update>

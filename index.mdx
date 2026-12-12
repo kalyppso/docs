@@ -1,0 +1,52 @@
+---
+title: "Introduction"
+description: "KALYPSO runs AI agents on your own machine, each in its own sandbox, with rules, a vault and a budget around every call."
+---
+
+KALYPSO is a desktop app for running and supervising AI agents. It is built with Tauri 2 and React, and the work happens in a Rust core on your machine. There is no hosted service.
+
+Every call an agent makes passes four checks before it reaches a model or a tool:
+
+| Layer | What it does |
+|---|---|
+| Sandbox | Each agent runs in a container with a read-only root, no Linux capabilities and its own network. |
+| Rules | Policies in plain words, such as "never force-push to main", checked before every tool call. Each one blocks, asks you, or warns. |
+| Vault | Secrets are encrypted per namespace. Model keys never enter a sandbox; the gateway adds them outside. |
+| Gateway | Every model call is metered per agent and per model, and stops at the budget you set. |
+
+Around those, KALYPSO has a master agent you chat with (kalypso), a crew of agents it or you create, a Board for tasks, a Changes page that tells agent commits from human ones, split terminals into sandboxes, and a browser and phone preview.
+
+## Status
+
+The latest release is **v0.3.1-beta** (December 2026). It is a beta: the core features below work in the desktop app, and some planned parts are not built yet. Each page says what is not done.
+
+<CardGroup cols={2}>
+  <Card title="Install" href="/get-started/install">
+    Installers for Windows, macOS and Linux, plus a container engine.
+  </Card>
+  <Card title="Quickstart" href="/get-started/quickstart">
+    From a fresh install to an agent working in a sandbox.
+  </Card>
+  <Card title="Free model providers" href="/guides/free-model-providers">
+    Use Groq, OpenRouter, Google AI Studio and others at no cost.
+  </Card>
+  <Card title="Security model" href="/reference/security">
+    What KALYPSO protects against, and what it does not.
+  </Card>
+</CardGroup>
+
+## Where things are in the app
+
+The sidebar has three groups. These docs use the same names.
+
+| Group | Pages |
+|---|---|
+| Workspace | Ask, Today, Inbox, Pulse, Crew, Board, Changes, Sandboxes, Links |
+| Control | Rules, Playbook, Memory, Spend, Vault |
+| Extend | Plug-ins, Toolkit |
+
+Settings is at the foot of the sidebar, next to your profile. Terminals, the browser and the phone preview open from the status bar. `Ctrl+K` (`Cmd+K` on macOS) opens the command menu.
+
+## License
+
+KALYPSO is open source under the MIT License. The source is at [github.com/kalyppso/kalypso](https://github.com/kalyppso/kalypso).

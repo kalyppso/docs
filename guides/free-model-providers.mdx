@@ -1,0 +1,91 @@
+---
+title: "Free model providers"
+description: "Run agents on a free tier from Groq, OpenRouter, Google AI Studio, Cloudflare, OVH or Z.AI."
+---
+
+KALYPSO's OpenAI-compatible runtime and its gateway work with any provider that speaks the OpenAI chat completions API. Several providers have free tiers that are enough to try KALYPSO, or to run small agents.
+
+The free tiers are rate-limited and change often. Free tiers may also use your prompts to train or improve models; read each provider's terms before you send private code.
+
+## Free tiers
+
+As listed on 12 December 2026 in [Awesome Free AI APIs by @RitOnchain](https://github.com/RitOnchain/awesome-free-ai-apis). Limits change often; check the list or the provider before relying on them.
+
+| Provider | Free limits as listed | OpenAI-compatible base URL | In KALYPSO |
+|---|---|---|---|
+| Groq | 30 requests/minute; 8K tokens/minute on most chat models; 1,000 requests/day and 200K tokens/day on gpt-oss and Qwen (varies by model) | `https://api.groq.com/openai/v1` | Built in: `groq` |
+| OpenRouter | Models ending in `:free`: 20 requests/minute, 50 requests/day (1,000/day after buying $10 of credits) | `https://openrouter.ai/api/v1` | Built in: `openrouter` |
+| Google AI Studio | Varies by model; per-model limits are shown inside AI Studio | `https://generativelanguage.googleapis.com/v1beta/openai` | Built in: `google` |
+| Cloudflare Workers AI | 10,000 neurons/day, shared across models; rate limits vary by model | `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1` | Custom provider |
+| OVH AI Endpoints | 2 requests/minute per IP per model without a key; with a key, 400/minute on pay-as-you-go | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` | Custom provider |
+| Z.AI (GLM) | About 1 request/second and about 1,000 requests/day on the Flash models | `https://api.z.ai/api/paas/v4` | Custom provider |
+
+The full list, with more providers and their free models, is at [github.com/RitOnchain/awesome-free-ai-apis](https://github.com/RitOnchain/awesome-free-ai-apis). Its data is licensed CC BY 4.0.
+
+## Connect a built-in provider
+
+For Groq, OpenRouter and Google AI Studio:
+
+<Steps>
+  <Step title="Get a key">
+    Sign up with the provider and create an API key. None of the three asks for a card for the free tier, as listed.
+  </Step>
+  <Step title="Paste it">
+    Open **Settings → Models**, choose **Add a provider**, pick Groq, OpenRouter or Google Gemini, paste the key and save. KALYPSO lists the provider's models, which also proves the key works.
+  </Step>
+</Steps>
+
+The key is saved in the namespace's vault as `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `GOOGLE_API_KEY`, with the `gateway` scope. Agents never see it.
+
+## Connect a custom provider
+
+For Cloudflare, OVH, Z.AI or any other OpenAI-compatible endpoint:
+
+<Steps>
+  <Step title="Add it">
+    Open **Settings → Models**, choose **Add a provider**, and pick **Other (OpenAI-compatible)…**.
+  </Step>
+  <Step title="Name it">
+    Use lowercase letters, digits and dashes, for example `zai`, `ovh` or `cloudflare`. The name becomes the first part of model names (`zai/glm-4.7-flash`) and of the vault secrets (`ZAI_BASE_URL`, `ZAI_API_KEY`).
+  </Step>
+  <Step title="Give the base URL">
+    Paste the URL from the table above. It ends before `/chat/completions`. For Cloudflare, put your account ID in place of `{account_id}`.
+  </Step>
+  <Step title="Paste the key">
+    Optional for custom providers. OVH works without a key at its lowest limit.
+  </Step>
+</Steps>
+
+You can also do the same on the **Vault** page by adding two secrets with the `gateway` scope:
+
+| Key | Value |
+|---|---|
+| `ZAI_BASE_URL` | `https://api.z.ai/api/paas/v4` |
+| `ZAI_API_KEY` | your key |
+
+## Create an agent on a free model
+
+1. On **Crew**, choose **New agent** and pick a sandbox built from `ghcr.io/kalyppso/agent-runner:latest`.
+2. Set **Runtime** to **Any model (OpenAI-compatible)**.
+3. Pick the **Provider**, then pick or type the **Model**. Examples as listed: `openai/gpt-oss-120b` on Groq, `google/gemma-4-31b-it:free` on OpenRouter, `glm-4.7-flash` on Z.AI, `gpt-oss-120b` on OVH, `@cf/openai/gpt-oss-120b` on Cloudflare.
+
+The agent's model is stored as `provider/model`, for example `groq/openai/gpt-oss-120b`. Everything after the first `/` is sent to the provider as the model name.
+
+To use a free model for kalypso itself or for the policy judge, pick it on kalypso's page or in **Settings → Preferences → Policy judge**.
+
+## Things to know
+
+- **Tool calling is required.** The runtime gives the model tools (`bash`, `read_file`, `write_file`, `edit_file`, `list_files`). Pick a chat model that supports tool calls.
+- **Rate limits.** When the provider answers 429, the runner waits as the provider asks and retries, up to 8 attempts, then reports that the provider kept rate limiting. Free daily caps end a long run early; set **Turns per task** low.
+- **Context windows.** KALYPSO keeps long runs under the model's window by clearing old tool results and summarizing. Windows come from a table by model name; a hosted model it does not know counts as 128K tokens. A model with a smaller real window may fail on long runs.
+- **Spend shows list prices, not your bill.** Prices are looked up by model name. Some free-tier models (for example `openai/gpt-oss-120b` or `gemini-3.8-flash`) have a paid price in KALYPSO's table, so Spend shows what the same use would cost on a paid plan. Others have no price and show as unpriced. To record free use as $0, add the model to `pricing.toml`:
+
+  ```toml
+  [models."glm-4.7-flash"]
+  input = 0
+  output = 0
+  ```
+
+  The price applies to that model name on every provider.
+- **Refusing unpriced models.** If **Refuse models with no known price** is on in **Spend** and a monthly limit is set, unpriced models are refused. Price them as above, or turn that switch off. See [Budgets](/guides/budgets#models-without-a-price).
+- **Claude models** never run on this runtime. Some free lists mention Anthropic-compatible endpoints for Claude Code; KALYPSO's Claude runtimes call Anthropic through the gateway's `anthropic` route only.

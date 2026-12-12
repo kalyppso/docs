@@ -1,0 +1,38 @@
+---
+title: "Namespaces"
+description: "Separate workspaces with their own network, keys, budget and rules. Nothing crosses between them."
+---
+
+A namespace is a workspace: personal, work, or one per client. It is KALYPSO's security boundary. Two namespaces cannot see each other's network, secrets, browser profile or budget.
+
+KALYPSO starts with two, `personal` and `work`. Switch or create one from the namespace card in the sidebar. Names use lowercase letters, digits and dashes.
+
+## What a namespace owns
+
+When you create namespace `X`, KALYPSO creates:
+
+| Resource | Effect |
+|---|---|
+| Docker network `kalypso-ns-X` (internal, no default route) | Sandboxes in different namespaces cannot reach each other. |
+| A vault data key for `X`, wrapped by the master key | A secret from another namespace cannot be decrypted with it. |
+| A browser data folder for `X` | Separate cookies, storage and logins in the browser and phone panels. |
+| A budget record | Its own monthly limit and caps. |
+| Gateway keys tagged with `X` | Spend is charged to the right namespace. |
+
+Sandboxes, agents, secrets, rules, budgets, skills, MCP servers, links, memories, tasks and chats all belong to one namespace. A rule can also be set to apply to every namespace.
+
+## How isolation is enforced
+
+Every command from the UI to the core carries the namespace. The core checks that each thing it touches belongs to that namespace before the command runs, so a bug in one view cannot reach across. Switching namespace reloads every view.
+
+## Model providers per namespace
+
+Provider keys are secrets, so they belong to a namespace too. Connecting OpenAI in `work` does not connect it in `personal`. See [Gateway and model providers](/concepts/gateway).
+
+## Deleting a namespace
+
+Deleting a namespace removes its sandboxes, its networks and its gateway relay along with its records.
+
+## Not done yet
+
+The architecture plans a per-namespace message bus (NATS accounts) and tunnels to other machines. Neither is built. Agent-to-agent messages go through KALYPSO itself; see [Links](/concepts/links).

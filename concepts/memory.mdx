@@ -1,0 +1,41 @@
+---
+title: "Memory"
+description: "Facts agents keep across runs, shared in the namespace or private to one agent, recalled on demand."
+---
+
+Agents can save facts that outlast a run: how a project is built, where a key lives, what the user prefers. You see and edit all of them on the **Memory** page.
+
+## Scopes
+
+- **Shared** memories reach every agent in the namespace.
+- **Private** memories (`--private`) stay with the agent that saved them. Other agents can neither see nor change them.
+
+## How agents use memory
+
+A run is not given every memory. Its prompt gets an index of up to 30 one-line summaries with ids (at most 3,000 characters): those matching the agent's role and first task first, then the most recalled and most recent. The agent reads or searches the rest when it needs them:
+
+```bash
+kx memory recall 42                          # one memory in full
+kx memory recall "deploy staging"            # search
+kx memory remember "Staging deploys need VPN" --about "staging needs VPN"
+kx memory remember "My scratch notes live in /work/notes" --private
+kx memory update 42 "corrected fact"
+kx memory forget 42
+kx memory list
+```
+
+Search is full-text (BM25 with stemming): it finds exact identifiers and paths such as `STRIPE_TEST_KEY`, and word forms (deploys, deploy). Saving something that mostly matches a memory the agent can already see (70% of words or more) updates that memory instead of adding a copy. Every change is audited.
+
+## The Memory page
+
+- Filter by agent and scope, add a shared memory yourself, and edit or forget any memory.
+- **Graph** links memories that share uncommon words, and each agent to what it saved, grouped into labelled topics. Above 250 memories, zoomed out, each topic is one bubble.
+
+## Turning it off
+
+**Chat settings → Memory** in Ask turns memory off for every agent in the namespace.
+
+## Not done yet
+
+- Semantic search with a local embedding model, merged with the full-text search.
+- Notes apps and wikis as a shared "brain" through Plug-ins.

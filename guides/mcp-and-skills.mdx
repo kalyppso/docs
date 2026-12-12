@@ -1,0 +1,73 @@
+---
+title: "Import MCP servers and skills"
+description: "Give agents tools through MCP servers and know-how through SKILL.md files, from the Toolkit page."
+---
+
+**Toolkit** holds the skills and MCP servers of a namespace. Each one goes to every agent, chosen agents, or kalypso only. You can also add and remove them from an agent's page. Changes apply from the agent's next start; its page has a **Restart** button.
+
+## MCP servers
+
+Choose **MCP servers → Add**. Start from a common server or fill in your own.
+
+### Common servers
+
+| Group | Servers |
+|---|---|
+| Code | GitHub, Files in `/work`, Sentry, Supabase (read-only) |
+| Docs and thinking | Context7 library docs, Sequential thinking, Knowledge graph memory |
+| Search and web | Brave Search, Tavily, Exa, Firecrawl |
+| Work apps | Notion, Figma |
+
+Each starts with `npx -y <package>`. Those that need a key name the secret they expect, for example `GITHUB_TOKEN` or `BRAVE_API_KEY`. Add it in the Vault with the `namespace` or `agent` scope first.
+
+### Your own server
+
+| Field | Notes |
+|---|---|
+| Name | Its tools show up as `mcp__<name>__<tool>`. |
+| Runs as | A command in the agent's sandbox (`stdio`), or a URL (HTTP or SSE). |
+| Command and arguments | For `stdio`, for example `npx` and `-y`, `@modelcontextprotocol/server-github`, one argument per line. |
+| URL | For HTTP and SSE. |
+| Environment or headers | Each value is either typed in or taken from a secret. |
+| Who gets it | Every agent, chosen agents, or kalypso only. |
+
+To bring a server over from another tool's `mcp.json`, copy its `command`, `args` and `env` into these fields. Move any keys out of `env` into the Vault and pick them as secrets.
+
+### Where servers run
+
+- **`stdio` servers** run inside the agent's sandbox, started by its runner, so their file and network access are the sandbox's. `npx` and `uvx` need to download packages, so the sandbox needs the `internet` network mode, and the default rule asks before hosts other than common ones such as `registry.npmjs.org` and `pypi.org`.
+- **HTTP and SSE servers** are reached from the sandbox: over the namespace network, or through the egress proxy for `internet` sandboxes, where your host rules apply.
+
+### Secrets in servers
+
+A value taken from a secret is read by the runner from the secrets delivered to that sandbox at start, so it never sits in the server's config or the agent's prompt. If the secret is not delivered to that sandbox, the server is skipped with a note in the transcript.
+
+### Health
+
+While an agent that has a server is running, the runner reports every minute whether the server answers and how many tools it has. Toolkit shows the count, or which agents it is failing for. With no agent running, there is nothing to report.
+
+### Rules apply
+
+Every tool call a server serves is checked against the namespace's rules, like any other tool call. MCP servers work on all three model runtimes.
+
+## Skills
+
+A skill is a `SKILL.md`: what to do, and when. Agents read the description to decide when to use it. Skill files are readable by the agent, so never put secrets in them.
+
+### Add a skill
+
+- **Add skill.** Paste a `SKILL.md` or upload the file. The name and description come from its front matter if it has one.
+- **From GitHub.** Give `owner/repo`, a subfolder, or a github.com link, and optionally a tag, branch or commit (the latest release by default). KALYPSO reads every `SKILL.md` it finds in the public repository, lets you pick, and pins each to the exact commit.
+- **Official.** The **Official** tab lists KALYPSO's own skills from [kalyppso/skills](https://github.com/kalyppso/skills).
+
+A skill added from GitHub keeps its source. The refresh button checks the source for a newer version and shows the changes before replacing it; edits you made are replaced.
+
+### How agents get skills
+
+- **Claude runtimes:** skills are written to the agent's own config folder and enabled exactly as given.
+- **OpenAI-compatible runtime:** skills are written to its state folder and listed in its instructions, to open when a task matches.
+
+## Not done yet
+
+- Scanning skills before install ([#152](https://github.com/kalyppso/kalypso/issues/152)).
+- One-click import of a whole `mcp.json` file.

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "maple",
+  "name": "KALYPSO",
+  "description": "Run AI agents safely on your own machine: sandboxes, rules, an encrypted vault and a metered model gateway.",
+  "colors": {
+    "primary": "#2a2a2e",
+    "light": "#DDDEDF",
+    "dark": "#2a2a2e"
+  },
+  "background": {
+    "color": {
+      "light": "#ffffff",
+      "dark": "#0b0b0c"
+    }
+  },
+  "appearance": {
+    "default": "system"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "/"
+  },
+  "favicon": "/favicon.png",
+  "navbar": {
+    "links": [
+      {
+        "label": "Releases",
+        "href": "https://github.com/kalyppso/kalypso/releases"
+      },
+      {
+        "label": "Website",
+        "href": "https://kalyppso.github.io/website/"
+      }
+    ],
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/kalyppso/kalypso"
+    }
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get started",
+        "pages": [
+          "index",
+          "get-started/install",
+          "get-started/quickstart"
+        ]
+      },
+      {
+        "group": "Concepts",
+        "pages": [
+          "concepts/namespaces",
+          "concepts/sandboxes",
+          "concepts/gateway",
+          "concepts/rules",
+          "concepts/vault",
+          "concepts/agents",
+          "concepts/board",
+          "concepts/links",
+          "concepts/inbox",
+          "concepts/memory"
+        ]
+      },
+      {
+        "group": "Guides",
+        "pages": [
+          "guides/free-model-providers",
+          "guides/claude-code",
+          "guides/server-mode",
+          "guides/mcp-and-skills",
+          "guides/budgets"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/kx-cli",
+          "reference/settings",
+          "reference/data",
+          "reference/architecture",
+          "reference/security",
+          "changelog"
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/kalyppso/kalypso"
+    }
+  }
+}

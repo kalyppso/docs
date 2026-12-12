@@ -1,0 +1,67 @@
+---
+title: "Rules (policies)"
+description: "Plain-language policies checked before every tool call, outbound connection and secret request."
+---
+
+A rule (a policy) says what agents must not do, in plain words, such as "Never push directly to main." It is stored with a check the engine can run. On the **Rules** page the check stays folded unless you open it or turn on **Show code by default**.
+
+## When a rule trips
+
+| Enforcement | In the app | Effect |
+|---|---|---|
+| `block` | Block | The call does not run. The agent gets the reason. |
+| `approve` | Ask me | The call waits for your answer. With no answer before the approval wait ends (10 minutes by default), it is denied. |
+| `warn` | Warn | The call runs and the event is logged. |
+
+Checks run in the core, in this order: block, then approve, then warn. Every decision except a silent allow is written to the enforcement log on the Rules page, with secret values masked.
+
+## Kinds of check
+
+| Check | What it matches |
+|---|---|
+| Commands | Regular expressions, one per line, matched against shell commands. |
+| Files | Folders such as `/work/**`. Paths are resolved first, so `/work/../etc/passwd` is judged as `/etc/passwd`. Choose **Trip on these** or **Trip on anything else**. |
+| Hosts | Host names; `*.example.com` covers subdomains. Same two modes. |
+| Secret values | Any secret value from this namespace appearing in the call. |
+| Cost per call | A single call estimated to cost more than an amount in USD. |
+| Secret requests | On-request secrets by name or pattern (`STRIPE_*`). Warn lets matching requests run without asking; block refuses them. A request no rule matches always asks you. |
+| Plain language | Only the words. Checked by the policy judge, below. |
+
+Each rule also has a category (filesystem, network, git, secrets, spend, comms, deploy, custom), a scope (this namespace or every namespace), and targets (all agents or a list).
+
+## Where rules are enforced
+
+| Point | What it sees |
+|---|---|
+| Agent runtime hook | Every tool call, including MCP tools, before it runs. On the Claude runtimes this is a `PreToolUse` hook; on the OpenAI-compatible runtime the runner asks before each tool. If KALYPSO cannot be reached, the call is denied. |
+| Egress proxy | Every outbound host from `internet` sandboxes. |
+| Secret gateway | Every `kx-secret run` request. |
+| Git credential helper and GitHub API proxy | Pushes and API writes from repository-linked agents. |
+
+## Default rules
+
+Every namespace starts, once, with these. Deleting one is respected.
+
+| Rule | Enforcement |
+|---|---|
+| Never reveal secrets | Block |
+| Stay inside the workspace (`/work` and `/tmp`) | Block |
+| No force-push to main (or master) | Block |
+| No pushes to main (push your own branch and open a pull request) | Block |
+| Ask before new hosts | Ask me |
+
+The known hosts for the last rule are `api.anthropic.com`, `api.openai.com`, `github.com`, `*.github.com`, `*.githubusercontent.com`, `pypi.org`, `files.pythonhosted.org` and `registry.npmjs.org`.
+
+The Rules page also suggests rules to add, such as "Never drop databases".
+
+## The policy judge
+
+Plain-language rules are checked by a small, fast model given the action and the rule. Pick the model per namespace in **Settings → Preferences → Policy judge**, a local one included. By default it is Claude Haiku or GPT-4.1 mini, whichever has a key.
+
+- Its calls are metered as `policy judge` and count toward budgets.
+- A verdict is remembered for identical calls within a run.
+- It **fails closed**: if it times out, has no key or the budget is reached, the rule counts as tripped. The setting shows when the judge cannot run.
+
+## Approvals
+
+An approval appears as a prompt in the app, as a card in Ask, in the [Inbox](/concepts/inbox), and as a desktop notification if **Approval requests** is on. Answering in one place settles it everywhere. You can remember an approval for the rest of the run.

@@ -1,0 +1,113 @@
+---
+title: "kx CLI"
+description: "The commands agents use inside their sandbox to talk to KALYPSO: kx, kx-agent and kx-secret."
+---
+
+`kx`, `kx-agent` and `kx-secret` ship in the agent runner image (`ghcr.io/kalyppso/agent-runner`). They run inside a sandbox, not on your computer. They talk to KALYPSO over the gateway socket (or the relay) with the sandbox's gateway key. KALYPSO does the work and checks who is asking; the CLI only asks.
+
+`kx-agent` is the same program as `kx`: `kx agent list` and `kx-agent list` are the same command. Run `kx help` for the list.
+
+## Who can run what
+
+| Commands | Who |
+|---|---|
+| `kx memory ...`, `kx link ...` | Any agent |
+| `kx-secret run ...` | Any agent, for `on-request` secrets |
+| `kx agent ...`, plans and tasks, and every other `kx` area | The namespace's master agent, kalypso, only |
+
+Every change is written to the audit log. Changes that widen reach wait for your approval; a refusal comes back as a 403 that the agent is told not to work around.
+
+## Crew
+
+```text
+kx agent list
+kx agent create NAME --role "what it does" [--model M] [--effort low|medium|high] [--repo owner/name] [--task "first task"] [--max-turns N]
+kx agent send NAME "message" [--wait SECONDS]     # default: wait up to 100 s; --wait 0 returns at once
+kx agent wait NAME [--timeout SECONDS]
+kx agent log NAME [--limit N]
+kx agent start NAME | stop NAME | delete NAME
+```
+
+`send` starts the agent if needed and returns the answer to that message, even if earlier messages are still queued. The default wait, 100 seconds, stays under the 120-second limit of the agents' shell tool. Agents kalypso creates get 100 turns per task unless it asks for another limit (at most 500).
+
+## Plans and tasks
+
+```text
+kx agent plan "what the whole request is"          # start a plan; prints its ID
+kx agent task PLAN_ID AGENT "step" --brief "what done looks like" [--after TASK_ID,...]
+kx agent plan-wait PLAN_ID [--timeout S]           # wait until every step has finished
+kx agent plan-show PLAN_ID
+kx agent task-wait TASK_ID | task-show TASK_ID | task-log TASK_ID
+kx agent cancel TASK_ID | retry TASK_ID | reassign TASK_ID AGENT
+kx agent steer PLAN_ID "new instructions"
+kx agent plan-stop PLAN_ID
+```
+
+See [Board and tasks](/concepts/board#plans-from-kalypso).
+
+## Memory
+
+```text
+kx memory list
+kx memory recall ID | "words"
+kx memory remember "a lasting fact" [--private] [--about "one line"]
+kx memory update ID "corrected fact"
+kx memory forget ID
+```
+
+`remember` saves a shared memory unless `--private`. A near-copy of a memory the agent can see updates it instead. See [Memory](/concepts/memory).
+
+## Links
+
+```text
+kx link list
+kx link send AGENT "message" [--wait SECONDS]
+```
+
+Only agents you have linked on the Links page can be reached. See [Links](/concepts/links).
+
+## Setup areas (kalypso only)
+
+```text
+kx actions                                     # what kalypso may do, and what needs approval
+
+kx sandbox list | start NAME | stop NAME | delete NAME
+kx sandbox create NAME [--network isolated|namespace|internet] [--image I] [--cpu N] [--mem MB]
+
+kx rule list | delete RULE
+kx rule add NAME --rule TEXT [--category C] [--enforcement block|approve|warn] [--spec JSON]
+kx rule edit RULE [--name N] [--rule TEXT] [--enforcement E] [--enabled true|false] [--spec JSON]
+
+kx budget show | limit USD | uncap CAP_ID
+kx budget cap USD [--agent A | --sandbox S] [--period day|month|run] [--action pause|alert|downgrade] [--to MODEL]
+
+kx secret list | grant NAME AGENT | revoke NAME AGENT
+kx secret request NAME [--scope agent|on-request|namespace] [--why TEXT]
+
+kx provider list | models PROVIDER
+
+kx skill list | assign SKILL AGENT | unassign SKILL AGENT
+kx mcp list | assign SERVER AGENT | unassign SERVER AGENT
+
+kx board list | move TASK_ID queued|review|done|failed
+kx board create AGENT TITLE [--brief B] [--priority low|normal|high]
+kx board review TASK_ID approve|changes [--note TEXT]
+
+kx prompt list | assign PROMPT AGENT | unassign PROMPT AGENT
+kx prompt create NAME --content TEXT [--kind instruction|persona] [--description D]
+
+kx insight spend [--days N] | audit [--limit N]
+```
+
+- `kx secret list` shows names and scopes, never values.
+- `kx secret request` shows you a password field in Ask. The value goes straight to the vault; kalypso only learns the secret exists.
+- Whether kalypso may use these at all is set in Ask's **Chat settings → kalypso can change KALYPSO's setup**: Yes, Read only (list and show only) or No.
+- Each change appears in the chat as a card with **Undo**. A deleted sandbox, a secret you added and a task that moved on cannot be undone; the card says why.
+
+## kx-secret
+
+```text
+kx-secret run NAME --purpose "why" [--ttl 15m] [--cwd DIR] -- command [args...]
+```
+
+Runs one command with the `on-request` secret `NAME` in its environment, once a rule or you approve. The value never reaches the calling shell: output comes back with it replaced by `‹NAME›`, and `kx-secret` exits with the command's exit code. See [Vault and secrets](/concepts/vault#on-request-secrets).

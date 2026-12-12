@@ -1,0 +1,116 @@
+---
+title: "Gateway and model providers"
+description: "A local proxy that every model call goes through. It adds the real key, meters the call and enforces budgets."
+---
+
+The model gateway is a local HTTP proxy in the KALYPSO core. Every model call an agent makes goes through it. The gateway:
+
+- swaps the caller's KALYPSO key for the real provider key, so provider keys never enter a sandbox
+- reads token usage from each response and prices it
+- checks budgets before forwarding, and refuses with HTTP 402 when a cap is hit
+- removes secret values from requests before they leave
+- trims noise from tool output to save tokens
+
+## Connect a provider
+
+Open **Settings → Models** (or **Connect a model** on Ask), pick a provider, and paste its key. KALYPSO lists the provider's models from its `/models` endpoint, which also tests the key.
+
+Providers KALYPSO knows, with their base URLs built in:
+
+| Provider | Route id | Needs a key |
+|---|---|---|
+| Anthropic | `anthropic` | Yes |
+| OpenAI | `openai` | Yes |
+| Google Gemini | `google` | Yes |
+| Mistral | `mistral` | Yes |
+| DeepSeek | `deepseek` | Yes |
+| xAI | `xai` | Yes |
+| Groq | `groq` | Yes |
+| OpenRouter | `openrouter` | Yes |
+| Together AI | `together` | Yes |
+| Fireworks AI | `fireworks` | Yes |
+| Cerebras | `cerebras` | Yes |
+| Ollama | `ollama` | No, `http://localhost:11434/v1` |
+| LM Studio | `lmstudio` | No, `http://localhost:1234/v1` |
+| vLLM | `vllm` | No, `http://localhost:8000/v1` |
+
+Anything else that speaks the OpenAI chat completions API can be added as **Other (OpenAI-compatible)** with a name and a base URL. See [Free model providers](/guides/free-model-providers) for a walkthrough.
+
+### Where the key and URL are stored
+
+A provider is two secrets in the namespace's vault, both with the `gateway` scope:
+
+| Secret | Meaning |
+|---|---|
+| `<PROVIDER>_API_KEY` | The provider's key. |
+| `<PROVIDER>_BASE_URL` | Its base URL, ending before `/chat/completions`. Only needed for custom providers, local ones, or to change a known provider's address. |
+
+`<PROVIDER>` is the route id in upper case, with dashes turned into underscores: `my-llm` becomes `MY_LLM_API_KEY`. You can set these on the **Vault** page instead of Settings; the result is the same. Local providers are called from your computer, not from the sandbox, so `localhost` means your machine.
+
+## Models and runtimes
+
+- **Claude models** run on the Claude runtimes (Claude Agent SDK or Claude Code) through the `anthropic` route.
+- **Every other model** runs on the OpenAI-compatible runtime and is named `provider/model`, for example `groq/openai/gpt-oss-120b` or `ollama/llama3.1`. The part before the first `/` is the route id; the rest is the model name at that provider.
+
+Claude models are refused on the OpenAI-compatible runtime, because Anthropic's OpenAI-compatible endpoint has no prompt caching and ignores effort. Changing an agent's model moves it between runtimes.
+
+## Routes
+
+The gateway mirrors each SDK's base URL: `/<provider>/<path>` is forwarded to `<PROVIDER>_BASE_URL/<path>`. For example `/anthropic/v1/messages` or `/groq/chat/completions`.
+
+It listens on:
+
+- `127.0.0.1:47821` (or a free port) for tools on your computer
+- a Unix socket, `<app data>/run/gateway.sock`, for sandboxes
+
+To use the gateway from your own scripts, open **Vault → Model gateway**, create a key, and point your SDK's base URL at `http://127.0.0.1:47821/anthropic` (or `/openai`, or `/<provider>`). Keys start with `kx_` and are stored only as a SHA-256 hash. Send them in `x-api-key` or `Authorization: Bearer`.
+
+### How sandboxes reach the gateway
+
+Each sandbox gets a fresh gateway key at every start, in `/run/kalypso/secrets/KALYPSO_GATEWAY_KEY`, and the previous one is revoked.
+
+- **On Linux engines**, the socket folder is mounted read-only at `/run/kalypso/gateway`, so even an `isolated` sandbox can make model calls.
+- **On Docker Desktop and Podman machine**, the engine runs in a VM that cannot share host sockets. Each namespace gets a small relay container (`kalypso-gw-<ns>`, read-only, no capabilities, 32 MB), and each sandbox reaches it on a private network as `http://gateway.kalypso:8080`. That network has no internet.
+
+`KALYPSO_GATEWAY_TRANSPORT=relay` or `=socket` forces the choice.
+
+## Metering and prices
+
+The gateway reads `usage` from every response, streamed or not, and records input, output, cache-write and cache-read tokens with the namespace, the agent or key, the model and the latency. Costs come from three layers of prices, in US dollars per million tokens:
+
+1. Prices for other providers' models, built in from LiteLLM's public price list.
+2. Hand-checked Claude prices.
+3. Your own `pricing.toml` in the app data folder, which wins over both.
+
+With **Settings → Preferences → Refresh model prices** on, KALYPSO downloads LiteLLM's list once a day, so new models count toward budgets. A model with no known price is counted but marked unpriced, and **Spend** lists it. See [Budgets](/guides/budgets#models-without-a-price) for how to price it or refuse it.
+
+`pricing.toml` format:
+
+```toml
+[models."my-model"]
+input = 0.5          # $ per million input tokens
+output = 1.5         # $ per million output tokens
+cache_read = 0.05    # optional, default 0.1 x input
+cache_write = 0.625  # optional, 5-minute cache writes, default 1.25 x input
+
+# A name ending in * matches every model that starts with it.
+[models."llama-*"]
+input = 0
+output = 0
+```
+
+The gateway re-reads the file when it changes. An invalid file is ignored and the previous prices stay.
+
+## Secrets stay out of requests
+
+Before forwarding, the gateway replaces the value of every secret that sandboxes can read (`namespace` and `agent` scopes) with `[secret NAME hidden by KALYPSO]` and records it in the audit log. Values shorter than 6 characters are not matched. A value the agent encodes, splits or reverses first is not recognised, so treat this as a safety net. For secrets that must never reach an agent, use the `on-request` scope. See [Vault and secrets](/concepts/vault).
+
+## Spending less per task
+
+- **Tool output cleanup.** Before forwarding, the gateway tidies tool results only: colour codes, progress redraws, runs of six or more identical lines, long base64 blobs, and outputs over 40,000 characters (the first and last 15,000 are kept). File reads are never changed. Each rule can be turned off per namespace on **Spend**.
+- **Loop guard.** The sixth identical tool call in a row is refused and the agents behind that key are paused with a `stuck:` reason. Deliberate waits such as `sleep` and `kx agent wait` do not count.
+- **Effort.** Set per agent (low to max). It is fixed for a run so the prompt cache holds.
+
+## Not done yet
+
+Provider profiles ([#138](https://github.com/kalyppso/kalypso/issues/138)): cache keep-alive, provider cache hints and batch APIs.

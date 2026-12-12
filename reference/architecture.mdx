@@ -1,0 +1,85 @@
+---
+title: "Architecture overview"
+description: "How the desktop app, the Rust core, sandboxes and the gateway fit together."
+---
+
+This page is a summary. The detailed design is [docs/ARCHITECTURE.md](https://github.com/kalyppso/kalypso/blob/main/docs/ARCHITECTURE.md) in the main repository.
+
+## The pieces
+
+```text
+┌──────────────────────── KALYPSO (Tauri 2) ────────────────────────┐
+│  React UI (webview)                                                │
+│     │  typed commands and events                                   │
+│  Rust core                                                         │
+│  ├─ ipc       commands, each checked against its namespace         │
+│  ├─ store     SQLite, migrations, backups                          │
+│  ├─ vault     secrets, per-namespace keys, master key in keychain  │
+│  ├─ sandbox   Docker / Podman through their API                    │
+│  ├─ agent     supervisor and runtime adapters                      │
+│  ├─ gateway   model proxy: keys, metering, budgets, kx routes      │
+│  ├─ egress    proxy for internet sandboxes                         │
+│  ├─ policy    rules, checked at every enforcement point            │
+│  └─ events    live updates to the UI                               │
+└───────────┬───────────────────────────────┬────────────────────────┘
+            │ engine API                    │ HTTPS
+   ┌────────▼─────────┐            ┌────────▼─────────┐
+   │ namespace network│            │ model providers  │
+   │  sandbox + agent ├─ gateway ──┤                  │
+   └──────────────────┘            └──────────────────┘
+```
+
+All privileged work runs in one Rust process. The UI never holds raw secret values.
+
+## Technology
+
+| Concern | Choice |
+|---|---|
+| Shell | Tauri 2 |
+| UI | React 19, TypeScript, Vite |
+| Store | SQLite (bundled `rusqlite`), migrations by `PRAGMA user_version` |
+| Secrets | XChaCha20-Poly1305; master key in the OS keychain (`keyring`) |
+| Containers | Docker API (`bollard`); Podman through its Docker-compatible socket |
+| Async | `tokio` |
+| Types across the IPC boundary | Generated from Rust structs with `ts-rs` |
+
+## Request paths
+
+**A tool call.** The agent's runner in the sandbox asks `POST /_kalypso/policy/check` on the gateway socket before running a tool. The policy engine answers allow or deny, or holds the call for your approval.
+
+**A model call.** The runner calls the gateway with the sandbox's key. The gateway checks budgets, removes secret values, cleans tool output, adds the real provider key, forwards the request, streams the answer back and records usage.
+
+**An outbound connection** from an `internet` sandbox goes to the egress relay on its internal network, then to KALYPSO's egress proxy, which checks the host against the rules.
+
+**A kx command.** `kx` in the sandbox calls `/_kalypso/...` routes on the gateway socket. KALYPSO identifies the caller by its sandbox key and runs the same functions the app's own commands use.
+
+## Runtimes
+
+The runner image `ghcr.io/kalyppso/agent-runner` holds:
+
+| File | Runtime |
+|---|---|
+| `runner.mjs` | Claude Agent SDK |
+| `claude-code.mjs` | Claude Code (`claude -p`) |
+| `openai.mjs` | Any OpenAI-compatible model |
+| `kx-agent.mjs` | `kx` and `kx-agent` |
+| `kx-secret.mjs` | `kx-secret` |
+| `kx-hook.mjs` | Claude Code's `PreToolUse` hook |
+
+They read messages as JSON lines on stdin and write transcript events as JSON lines on stdout. The core's supervisor turns those into the transcript you see.
+
+## Server mode
+
+`kalypso-server` (on `main`, in the next release) starts the same core without a window. A build script reads every app command and generates the server's dispatch table, so a command works in both with nothing registered twice. The UI detects the server by a meta tag and talks HTTP and Server-Sent Events instead of Tauri's IPC. See [Server mode](/guides/server-mode).
+
+## Planned, not built
+
+| Item | Notes |
+|---|---|
+| Message bus per namespace (NATS) | Links use KALYPSO's own routes today. |
+| Tunnels and relay | WireGuard or SSH links to other machines. |
+| Other sandbox providers | Microsandbox, E2B, Quicksand, Firecracker. |
+| Plug-ins | Notes apps, wikis and work tools connected as MCP servers, with "brain" memory. |
+| Accounts and sync | Sign-in, a second machine, shared namespaces. |
+| Android mirror | Real devices in the phone panel. |
+| OpenTelemetry export | Metrics are shown on Pulse only. |

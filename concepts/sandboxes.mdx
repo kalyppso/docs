@@ -1,0 +1,66 @@
+---
+title: "Sandboxes"
+description: "Hardened containers where agents run, with three network modes."
+---
+
+A sandbox is a container on Docker or Podman. Agents run inside one, and the terminal panes open shells into one. Several agents can share a sandbox.
+
+## Defaults
+
+Every sandbox runs with:
+
+- a read-only root filesystem, plus a writable `/work` volume
+- all Linux capabilities dropped (`--cap-drop=ALL`) and `no-new-privileges`
+- the engine's default seccomp profile
+- labels `kalypso.ns=<namespace>` and `kalypso.sandbox=<id>`
+
+## Create one
+
+On **Sandboxes**, choose **New sandbox**:
+
+| Field | Values |
+|---|---|
+| Name | Letters, digits, dots, dashes or underscores |
+| Image | Any image. Agents need `ghcr.io/kalyppso/agent-runner:latest` or an image built `FROM` it. |
+| vCPU | 1 to 16 |
+| Memory | 256 MB to 64 GB |
+| Network | Isolated, Namespace only, or Internet via egress proxy |
+
+The agent runner image carries the Claude Agent SDK runner, Claude Code, the OpenAI-compatible runner and the `kx`, `kx-agent` and `kx-secret` commands. A plain image works for terminals and for agents on the Command runtime.
+
+## Network modes
+
+| Mode | What it can reach |
+|---|---|
+| `isolated` | No network at all. It can still call the model gateway through a socket. |
+| `namespace` | Other sandboxes in the same namespace, nothing else. |
+| `internet` | The internet, but only through KALYPSO's egress proxy. |
+
+In `internet` mode the sandbox sits on an internal network with no route out. Its only way out is the proxy, which it reaches with its own credentials. Every host it asks for goes through the same policy check as a tool call:
+
+- a `host` rule's allow-list or deny-list applies
+- a blocked host gets HTTP 403 with the reason
+- the default **Ask before new hosts** rule holds the connection until you answer
+
+Decisions are remembered per sandbox and host: 10 minutes for an allowed host, 30 seconds for a refused one. Programs that ignore the proxy settings have no route out.
+
+## Ports
+
+**Ports** on a sandbox forwards a port inside it to `127.0.0.1` on your computer. The browser and phone panels use this to show an app an agent is building. Forwards close when the sandbox stops.
+
+## Terminals
+
+The terminal panes open a shell (`bash -l` if the image has it, otherwise `sh -l`) in `/work`, through the engine's API, so no `docker` CLI is needed. Panes split right or down: `Ctrl+Shift+D` and `Ctrl+Shift+E` split, `Ctrl+Shift+W` closes. Every session is written to the audit log. What you type in a pane is not checked against agent rules.
+
+## Stopping and deleting
+
+Stopping or deleting a sandbox stops its agents first and closes its terminal panes. If the container engine stops or cannot be reached, KALYPSO says so and reconnects when the engine is back.
+
+## Providers
+
+Every engine sits behind one interface in the core, so secrets, ports, rules and budgets work the same for each. Today only Docker and Podman are built. Planned:
+
+- Microsandbox: microVMs on Linux and macOS ([#48](https://github.com/kalyppso/kalypso/issues/48))
+- E2B: hosted or self-hosted microVMs ([#49](https://github.com/kalyppso/kalypso/issues/49))
+- Quicksand: full VMs, including Windows ([#50](https://github.com/kalyppso/kalypso/issues/50))
+- Firecracker microVMs on Linux

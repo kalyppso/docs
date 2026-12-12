@@ -1,0 +1,62 @@
+---
+title: "Vault and secrets"
+description: "Encrypted secrets per namespace, with four scopes that decide who gets a value and how."
+---
+
+The vault keeps secrets encrypted on your machine. Each namespace has its own data key, and a secret is stored only as ciphertext in the database.
+
+## Encryption
+
+- **Master key:** 256 bits, random, kept in the OS keychain. Where no keychain is reachable (headless Linux, WSL, containers), it falls back to a `master.key` file in the app data folder with mode `0600`.
+- **Namespace keys:** each namespace has its own data key, encrypted with the master key.
+- **Secrets:** sealed with XChaCha20-Poly1305 under the namespace key.
+
+Backups keep secrets sealed. See [Data and backups](/reference/data).
+
+## Add a secret
+
+On **Vault**, choose **Add secret**. Keys use `A-Z`, `0-9` and `_`, for example `OPENWEATHER_API_KEY`.
+
+## Scopes
+
+| Scope | In the app | Who gets the value |
+|---|---|---|
+| `namespace` | Every agent in the namespace | Every sandbox in the namespace, as a file. |
+| `agent` | Only agents you choose | The sandboxes of the agents you grant it to, as a file. Agents sharing that sandbox can read it too. |
+| `gateway` | Model gateway only | Never a sandbox. The gateway uses it, for example provider keys and their base URLs. |
+| `on-request` | On request | Never a sandbox. Only a command you or a rule approve, through `kx-secret`. |
+
+### Delivery as files
+
+When a sandbox starts, the vault decrypts the secrets it is allowed and mounts them as files in a tmpfs at `/run/kalypso/secrets/`. They are not environment variables. Granting a secret from an agent's page reaches a running agent at once.
+
+## On-request secrets
+
+For a secret an agent should use but never see, give it the `on-request` scope. The agent asks for one command at a time:
+
+```bash
+kx-secret run STRIPE_KEY --purpose "run the billing tests" --ttl 15m --cwd /work/app -- npm test
+```
+
+1. KALYPSO checks the request against your rules. A request no rule matches always asks you.
+2. Once approved, KALYPSO runs that command itself in the sandbox, as a fresh user with no capabilities, with the secret only in that process's environment.
+3. The output streams back to the agent with the value replaced by `‹STRIPE_KEY›`.
+4. The grant ends when the command exits, at its TTL (10 seconds to 1 hour, default 15 minutes), when you revoke it, or when `kx-secret` disconnects. Its processes are killed and files it left holding the value under `/work`, `/tmp`, `/var/tmp` and `/dev/shm` are removed.
+
+While a grant is live, model calls that contain its value are refused. A sandbox may make at most 10 requests per 10 minutes and run 2 grants at once. **Vault** lists the commands that ran with an on-request secret, never the values.
+
+<Warning>
+The approved command is code the agent may have written. Approve commands, not just secrets. Network rules limit where a hostile command could send the value.
+</Warning>
+
+## Secrets from kalypso
+
+When kalypso needs a secret, it runs `kx secret request NAME`. You get a password field in Ask; the value goes straight to the vault, and kalypso only learns that the secret exists.
+
+## Secrets in MCP servers and channels
+
+MCP server environment variables and headers can name a secret instead of a value. The runner reads it from the secrets delivered to that sandbox, so values never sit in the server's config. Notification channel addresses are stored as `gateway` secrets.
+
+## Audit
+
+Every secret change, delivery, request, grant, denial and redaction is written to the audit log (**Settings → Audit log**).

@@ -1,0 +1,96 @@
+---
+title: "Server mode: run in a container"
+description: "kalypso-server runs the KALYPSO core without a desktop window and serves the UI to your browser."
+---
+
+<Note>
+Server mode is on `main` and will ship in the next release. It is not in v0.3.1-beta. To use it now, build from the main branch.
+</Note>
+
+`kalypso-server` is the desktop app's core with no window. It serves the same UI and the same commands over HTTP, so KALYPSO can run on a server, in a container, or headless on your own machine. It is still one person's workspace, not a multi-user server.
+
+## Run it with Docker Compose
+
+The repository's `compose.yml` runs two containers: `kalypso` (the server and UI) and `engine`, a Docker engine of its own (Docker in Docker, privileged) for agent sandboxes. Agents never touch your machine's containers.
+
+```bash
+git clone https://github.com/kalyppso/kalypso
+cd kalypso
+docker compose up -d --build
+docker compose logs kalypso     # open the sign-in link it prints
+```
+
+The log shows a line like:
+
+```text
+KALYPSO is ready. Sign in by opening:
+
+    http://localhost:8420/login#token=...
+```
+
+Open it in your browser. The server listens on `127.0.0.1:8420` only.
+
+### What the compose file sets up
+
+| Volume | Holds |
+|---|---|
+| `data` | The store, the vault master key, the sign-in token and logs (`/var/lib/kalypso`). |
+| `sockets` | The gateway and egress sockets (`/var/lib/kalypso/run`), shared with the engine. |
+| `engine-socket` | The engine's Docker socket. |
+| `engine-data` | The engine's images and containers. |
+
+- The `kalypso` image runs as its own user (`kalypso`, uid 10001), not root.
+- The engine has no TCP port. Its socket's group is 10001, so KALYPSO can use it without root.
+- The engine sees only KALYPSO's socket folder, at the same path, so sandboxes mount the gateway socket as on a Linux desktop (`KALYPSO_GATEWAY_TRANSPORT=socket`). It never sees the store, the vault key or the logs.
+- With no OS keychain in the container, the vault's master key is kept in the `data` volume, next to the data it protects. Protect that volume.
+
+To see the sandboxes: `docker compose exec engine docker ps`.
+
+## Settings
+
+`kalypso-server` reads these environment variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KALYPSO_DATA_DIR` | `~/.local/share/kalypso-server` (`/var/lib/kalypso` in the image) | The store, vault key, logs and sockets. |
+| `KALYPSO_LISTEN` | `127.0.0.1:8420` (`0.0.0.0:8420` in the image) | Address to listen on. |
+| `KALYPSO_PUBLIC_URL` | `http://<KALYPSO_LISTEN>` | The address browsers use, for the sign-in link. |
+| `KALYPSO_WEB_DIR` | `dist` (`/usr/share/kalypso/web` in the image) | The built UI. |
+| `KALYPSO_TOKEN` | Made on first start and kept in the data folder | The sign-in token. |
+
+In the image, `KALYPSO_LISTEN` is `0.0.0.0:8420` so the published port reaches it; `compose.yml` publishes it on `127.0.0.1` only.
+
+## Sign-in
+
+Every route except `/login` and the UI's files needs the token.
+
+- **Browsers** open the link the server prints. The token is after `#`, which browsers do not send, so it stays out of server and proxy logs. The page posts it and removes it from the address bar. Without the link, the page asks for the token.
+- The browser then gets a session cookie (`HttpOnly`, `SameSite=Strict`, and `Secure` when `KALYPSO_PUBLIC_URL` starts with `https://`). It holds an expiry 7 days ahead, signed with the token, never the token itself. Changing the token ends every session.
+- **Scripts** send `Authorization: Bearer <token>`. Every app command is `POST /api/<command>` with the same JSON the desktop app sends; events stream from `GET /api/events` (Server-Sent Events).
+
+## Reaching it from another machine
+
+<Warning>
+Do not publish port 8420 to a network without TLS. The server warns when it listens beyond loopback without an `https://` public URL.
+</Warning>
+
+Put a TLS reverse proxy in front, set `KALYPSO_PUBLIC_URL` to its `https://` address, and keep the published port on loopback.
+
+## Without a container
+
+```bash
+cd kalypso
+npm install && npm run build          # the UI, into dist/
+cd src-tauri
+cargo build --release --bin kalypso-server
+KALYPSO_WEB_DIR=../dist ./target/release/kalypso-server
+```
+
+It then uses Docker or Podman on that machine for sandboxes, like the desktop app. Building needs WebKit's development headers, because the crate is also the desktop app; the `kalypso-server` binary itself links only libc and D-Bus.
+
+## Not in server mode yet
+
+- Port forwards listen on the server's loopback, so the Browser and Phone panels cannot show an agent's app from a remote browser.
+- No desktop notifications. Alerts still show in the app and the [Inbox](/concepts/inbox), and channels still send.
+- No auto-update. Pull or rebuild the image.
+- **Restart KALYPSO** needs the desktop app. Restart the container instead.

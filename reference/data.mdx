@@ -1,0 +1,60 @@
+---
+title: "Data and backups"
+description: "Where KALYPSO keeps its data, how backups and restores work, and what is pruned when."
+---
+
+Everything KALYPSO stores is in one SQLite file, `kalypso.db`, in the app data folder. **Settings → Data** shows its path and size.
+
+## The app data folder
+
+| System | Folder |
+|---|---|
+| Linux | `~/.local/share/dev.kalypso.app/` |
+| macOS | `~/Library/Application Support/dev.kalypso.app/` |
+| Windows | `%APPDATA%\dev.kalypso.app\` |
+| Server mode | `KALYPSO_DATA_DIR` (`/var/lib/kalypso` in the container image) |
+
+Next to `kalypso.db` you find:
+
+| Path | What |
+|---|---|
+| `backups/` | Database backups. |
+| `pricing.toml` | Your model prices. Created on first run, re-read when it changes. |
+| `run/` | The gateway and egress sockets that sandboxes mount. |
+| `master.key` | The vault's master key, only where no OS keychain is reachable. Mode `0600`. |
+
+Agent containers and their `/work` volumes live in your container engine, not in this folder.
+
+## Backups
+
+- A copy is made every day and before every update. The last 7 are kept.
+- **Back up now** makes one on demand.
+- Safety copies are taken before a database migration and before a restore. The last 3 are kept.
+- Backups are `VACUUM INTO` copies. Secrets stay encrypted in them, so a backup is only readable with the vault's master key.
+
+<Warning>
+The master key is in your OS keychain (or `master.key`), not in the backup. To move KALYPSO to another machine, you need both. Keychain export is not built into KALYPSO.
+</Warning>
+
+## Restore
+
+Pick a backup in **Settings → Data** and choose **Restore**. KALYPSO restores it the next time it starts, after copying your current data aside as a `before-restore` backup. **Restart now** applies it at once; the cancel button undoes the choice.
+
+## Retention
+
+**Keep agent runs for** sets how long finished runs, their transcripts and rule logs are kept: 1 week, 30 days (default), 90 days, 1 year, or forever. An hourly job removes older ones and gives the space back. **Clean up now** runs it at once.
+
+Other data is kept on fixed terms:
+
+| Data | Kept |
+|---|---|
+| Spend history | 400 days, so monthly budgets and the year view stay right |
+| Audit log | 1 year |
+| Per-minute metrics (Pulse) | 30 days |
+| Commits on the Changes page | About 380 days |
+| Agent conversations | Not pruned; they go with the agent |
+| Notifications | The last 1,000 per namespace |
+
+## Safety on open
+
+The database runs in WAL mode. When KALYPSO opens it, a pending restore is applied first, a database from a newer version of KALYPSO is refused with a clear error, a backup is taken before any migration, and an integrity check runs after.

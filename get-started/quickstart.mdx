@@ -1,0 +1,38 @@
+---
+title: "Quickstart: first agent"
+description: "From a fresh install to an agent working in a sandbox, in four steps."
+---
+
+The first time KALYPSO opens, it shows **Set up KALYPSO**: four steps that end with an agent running in a sandbox. You can skip it and reopen it later from **Settings → Preferences → Setup → Run setup**. Each step checks the real state, so it picks up where you left off.
+
+KALYPSO starts with two namespaces, `personal` and `work`. Setup works in the one you are in. See [Namespaces](/concepts/namespaces).
+
+<Steps>
+  <Step title="Connect a container engine">
+    KALYPSO looks for Podman or Docker and connects when it finds one. If none is running, the step shows the command for your system and checks again every five seconds. See [Install](/get-started/install#2-set-up-a-container-engine).
+  </Step>
+  <Step title="Add a model key">
+    Paste an Anthropic API key. It is saved in the namespace's vault as `ANTHROPIC_API_KEY` with the `gateway` scope: the gateway adds it to model calls, and agents never see it. It is not shown again.
+
+    Using another provider? Skip this step and connect it in **Settings → Models**. See [Free model providers](/guides/free-model-providers) for a no-cost option.
+  </Step>
+  <Step title="Create a sandbox">
+    Setup creates a sandbox called `workspace` from `ghcr.io/kalyppso/agent-runner:latest`, with 2 vCPUs, 2048 MB of memory and the `namespace` network (no internet). The first time, downloading the image takes a minute or two.
+  </Step>
+  <Step title="Start your first agent">
+    Setup creates a Claude agent called `scout` on `claude-sonnet-5-5`, in that sandbox. Its first task is to look around its workspace and write a short note, in at most 20 turns. Open **Crew** to watch it work.
+  </Step>
+</Steps>
+
+## What happens when it works
+
+- Every tool call `scout` makes is checked against the namespace's [rules](/concepts/rules) first. Five default rules are in place: never reveal secrets, stay inside `/work` and `/tmp`, no force-push to main, no pushes to main, and ask before new hosts.
+- A call held by an **Ask me** rule waits for you in the app, in the Inbox and as a desktop notification. With no answer in 10 minutes (the default), it is denied.
+- Every model call goes through the [gateway](/concepts/gateway), which meters it. Open **Spend** to see the cost.
+
+## Next steps
+
+- **Talk to kalypso.** Open **Ask** and describe the work. kalypso is the namespace's master agent: it creates agents, hands them tasks and reports back. See [Agents and crew](/concepts/agents#kalypso-the-master-agent).
+- **Give an agent a task.** On the **Board**, create a task, pick an agent and optionally a check command such as `npm test`. See [Board and tasks](/concepts/board).
+- **Set a budget.** On **Spend**, set a monthly limit for the namespace. See [Budgets](/guides/budgets).
+- **Link a repository.** Connect a GitHub account in **Settings → Account**, then pick a repository when you create an agent. It works on its own branch and opens pull requests.

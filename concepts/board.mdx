@@ -1,0 +1,53 @@
+---
+title: "Board and tasks"
+description: "Queue work for an agent, have it checked automatically, and review the result."
+---
+
+A task is one piece of work for one agent. The **Board** shows tasks in five columns: queued, running, review, done and failed.
+
+## Create a task
+
+Choose **New task**:
+
+| Field | Notes |
+|---|---|
+| Title | What to do. |
+| Description | Optional. What done looks like, links, constraints. The agent works from this. |
+| Agent | Who does it. kalypso is not given tasks; it works from Ask. |
+| Priority | Low, normal or high. |
+| Check command | Optional, for example `npm test`. |
+| Max attempts | 3 if a check command is set, otherwise 1. |
+
+## How a task runs
+
+1. If the agent is stopped, the Board starts it. It waits until the agent is free, then sends the brief (title, description and any review notes) as a message. Each agent works on one task at a time; the rest wait by priority, then age.
+2. When the agent answers, the task moves to **review**, with what it said kept for you.
+3. If the agent reports an error, stops mid-task, or stops short (turn limit, budget), the task moves to **failed** with the reason.
+
+### Check commands
+
+If the task has a check command, the brief tells the agent to run it. When the agent answers, the task stays running with `checking: <command>` while the Board runs it in the agent's sandbox, in the repository if the agent has one and in `/work` otherwise, with a 10-minute limit.
+
+- Exit 0 moves the task to review, marked `check passed`.
+- A failure with attempts left sends the task back to the queue. The next brief includes the last 4 KB of output and asks the agent to explain the failure first and not to edit tests to pass.
+- At the attempt limit the task fails with `check failed after N attempts`.
+
+## Review
+
+**Approve** moves the task to done. **Request changes** needs a note; the task goes back to queued and the note is sent with the next attempt.
+
+You can drag a card to any column except Running, which only the Board sets. Tasks that were running when KALYPSO quit are marked failed on the next start.
+
+## Time and cost
+
+Each card shows time and cost added up over attempts, and the pull request the agent opened, if any. Cost is what the gateway metered for the agent's sandbox while the task ran, so agents sharing a sandbox share it.
+
+## Plans from kalypso
+
+When you ask kalypso for something with several parts, it can make a **plan**: tasks for several agents, each with `--after` dependencies. These tasks show on the Board like any other.
+
+- A step starts only when everything it depends on is done. A step whose dependency failed is skipped, with the reason.
+- A failed attempt is retried once.
+- kalypso's steps go straight to done when answered, because kalypso merges the results. Tasks you create still go to review.
+
+Ask shows the chat's plans above the message box, with each step's agent and state, and **Retry** and **Cancel**. While a plan runs you can steer it with new instructions, cancel one step, stop the whole plan, remove a waiting step, or give a step to another agent.

@@ -1,0 +1,98 @@
+---
+title: "Settings"
+description: "Every section of Settings, what each option does, and where other settings live."
+---
+
+Open Settings from the foot of the sidebar, next to your profile. It has six sections.
+
+## Account
+
+| Setting | Notes |
+|---|---|
+| Profile | Your name and an optional email. No account is needed: everything stays on this machine. Your name is used in logs. |
+| Time zone and clock | Used for times in logs and on the Board. 12-hour, 24-hour or the system's. |
+| GitHub accounts | Sign in with GitHub or paste a token. Choose which namespaces may use each account. Accounts are checked at start and hourly; a refused token shows **Reconnect**. |
+| GitLab accounts | gitlab.com or a self-hosted instance over https, with a personal access token (`read_api`). Chosen per namespace. |
+
+Tokens are sealed with the vault's master key and never leave the core.
+
+## Models
+
+The AI providers agents in the current namespace can use. Add, check or disconnect a provider. See [Gateway and model providers](/concepts/gateway#connect-a-provider).
+
+## Appearance
+
+| Setting | Options |
+|---|---|
+| Style | KALYPSO (your theme's colours and font), or the Astryx styles Neutral, Stone, Matcha and Gothic (always dark) |
+| Theme | Black, White, Blossom, or Custom (your own background, text and accent colours) |
+| Presets | Ready-made colour sets such as Ink, Paper, Ogygia, Nacre, Harbour, Ember and Sea glass |
+| Font | Bundled fonts that work offline (Geist, Inter, Manrope, DM Sans, IBM Plex Sans, Space Grotesk, JetBrains Mono), or any installed font by name. Three sizes. |
+| Navigation | Left, right or top. When the sidebar is collapsed: keep the icons, or hide it. |
+| Density | Comfortable or compact |
+
+A contrast check warns when a custom theme falls below 4.5:1. **Reset to black, white and grey** restores the defaults.
+
+## Audit log
+
+Everything KALYPSO did on your behalf or an agent's: secret changes and deliveries, sandboxes, namespaces, rules, budgets, gateway keys and terminal sessions. Filter by kind. Secret values never appear.
+
+## Data
+
+Where KALYPSO stores everything, its size, backups, restore and how long agent runs are kept. See [Data and backups](/reference/data).
+
+## Preferences
+
+### General
+
+| Setting | Default | Notes |
+|---|---|---|
+| Start page | Where I left off | Or any page. |
+| Default namespace | The last one I used | |
+| Voice welcome | Plays once | A 36-second spoken tour. **Play again** replays it. |
+| Greeting on start | | A short spoken greeting each time KALYPSO opens. |
+| Reduce motion | Off | Also follows the system setting. |
+
+### Notifications
+
+| Setting | Notes |
+|---|---|
+| Budget alerts | Desktop notification when spend crosses an alert or a cap pauses requests. In-app notices always show. |
+| Approval requests | Desktop notification when an agent's call waits for you. |
+
+Notification channels (Slack, Discord, Teams, ntfy, webhooks) are set up on the [Inbox](/concepts/inbox) page.
+
+### Agents and safety
+
+| Setting | Default | Notes |
+|---|---|---|
+| Approval wait | 10 minutes | 1, 2, 5, 10, 15, 30 or 60 minutes. With no answer, the call is denied. |
+| Start Podman | | On Windows and macOS, start Podman's machine when KALYPSO opens and no engine is running. |
+| Policy judge | Default (Claude Haiku or GPT-4.1 mini, whichever has a key) | Per namespace. The model that checks plain-language rules. |
+| Refresh model prices | | Once a day, download LiteLLM's public price list from GitHub. Your `pricing.toml` still wins. |
+| Show code by default | Off | When off, configs, manifests and rule checks stay folded until you open them. |
+
+### Terminal
+
+| Setting | Options |
+|---|---|
+| Font size | 11 to 16 px |
+| Cursor | Block, bar or underline |
+| Scrollback | 1,000, 5,000, 10,000 or 50,000 lines |
+
+### Display
+
+**Ambient background**: a faint web of nodes behind the app that follows the cursor.
+
+### Setup and updates
+
+**Run setup** reopens the [first-run setup](/get-started/quickstart). **Check for updates** looks for a new version; updates install when you restart.
+
+## Settings elsewhere
+
+| Where | What |
+|---|---|
+| Ask → Chat settings | kalypso's instructions, memory, reply style, and what it may change. See [Agents and crew](/concepts/agents#kalypso-the-master-agent). |
+| Spend | Monthly limit, alert share, caps, refusing unpriced models, tool output cleanup rules. |
+| Vault → Model gateway | Gateway keys for your own scripts. |
+| `pricing.toml` | Model prices, in the app data folder. |

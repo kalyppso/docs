@@ -1,0 +1,85 @@
+---
+title: "Install"
+description: "Download the desktop app and set up a container engine for sandboxes."
+---
+
+KALYPSO needs two things: the desktop app, and a container engine (Docker or Podman) where agents run.
+
+## 1. Download the app
+
+Installers are on the [Releases page](https://github.com/kalyppso/kalypso/releases). For v0.3.1-beta:
+
+| System | File |
+|---|---|
+| Windows (x64) | `KALYPSO_0.3.1-beta_x64-setup.exe` or `KALYPSO_0.3.1-beta_x64_en-US.msi` |
+| macOS (Intel and Apple silicon) | `KALYPSO_0.3.1-beta_universal.dmg` |
+| Linux (x86_64) | `KALYPSO_0.3.1-beta_amd64.deb` or `KALYPSO_0.3.1-beta_amd64.AppImage` |
+
+Beta releases have no `.rpm`. On Fedora and other RPM systems, use the AppImage.
+
+The app checks for new versions and offers to install them. You can also download a newer installer at any time; your data stays where it is.
+
+## 2. Set up a container engine
+
+Every agent runs in a container. KALYPSO finds Docker or Podman on its own and connects when the engine answers, so you can start the engine after the app.
+
+<Tabs>
+  <Tab title="Linux">
+    Podman, with its API socket turned on:
+
+    ```bash
+    sudo apt install podman        # Fedora: sudo dnf install podman
+    systemctl --user enable --now podman.socket
+    ```
+
+    Or Docker:
+
+    ```bash
+    sudo systemctl enable --now docker
+    ```
+  </Tab>
+  <Tab title="macOS">
+    Install [Podman Desktop](https://podman-desktop.io/downloads) or Docker Desktop, open it, and let it create its machine. With the Podman CLI:
+
+    ```bash
+    podman machine init     # once
+    podman machine start
+    ```
+  </Tab>
+  <Tab title="Windows">
+    Install [Podman Desktop](https://podman-desktop.io/downloads) or Docker Desktop, open it, and let it create its machine. With the Podman CLI:
+
+    ```powershell
+    podman machine init     # once
+    podman machine start
+    ```
+
+    Settings → Preferences → **Start Podman** starts the Podman machine when KALYPSO opens and no engine is running. It also applies on macOS.
+  </Tab>
+</Tabs>
+
+<Note>
+On Docker Desktop and Podman machine, containers run inside a VM that cannot share sockets with your computer. KALYPSO handles this with a small relay container per namespace. See [Gateway and model providers](/concepts/gateway#how-sandboxes-reach-the-gateway).
+</Note>
+
+## 3. Get a model key
+
+Agents need a model. The first-run setup asks for an Anthropic API key, but you can skip that step and connect any other provider in **Settings → Models**, including local ones (Ollama, LM Studio, vLLM) and [free hosted ones](/guides/free-model-providers).
+
+## Build from source
+
+You need Node 20 or newer, stable Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system.
+
+```bash
+git clone https://github.com/kalyppso/kalypso
+cd kalypso
+npm install
+npm run tauri dev     # the desktop app, backed by the Rust core
+npm run dev           # the UI only, in a browser, on sample data
+```
+
+On WSL, if the window is blank, start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+
+To run KALYPSO without a desktop window, in a container or on a server, see [Server mode](/guides/server-mode).
+
+Next: [Quickstart](/get-started/quickstart), to create a sandbox and start your first agent.

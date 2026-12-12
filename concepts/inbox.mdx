@@ -1,0 +1,43 @@
+---
+title: "Inbox"
+description: "Approvals, failures, finished work and alerts in one place, and sent on to Slack, Discord, Teams, ntfy or a webhook."
+---
+
+The **Inbox** collects what needs you, per namespace:
+
+| Kind | Example |
+|---|---|
+| Approvals | A tool call held by an Ask me rule. |
+| Failures | An agent that crashed or gave up. |
+| Finished work | An agent that completed a task. |
+| Budget | An alert threshold crossed, or a cap that paused requests. |
+| Sandboxes | The container engine stopped or came back. |
+
+Filter by kind, open the related page, and answer approvals from here. The last 1,000 notifications per namespace are kept. Secret values are removed from a notification before it is stored or sent.
+
+## Channels
+
+Add a channel to send notifications on. Each channel picks which kinds it gets and can be turned off.
+
+| Channel | Address |
+|---|---|
+| Slack | An incoming webhook URL from your Slack app's settings. |
+| Discord | Channel settings → Integrations → Webhooks. |
+| Microsoft Teams | A Workflows webhook ("Post to a channel when a webhook request is received"). |
+| ntfy | The topic's address, for example `https://ntfy.sh/my-topic`. Anyone who knows a public topic can read it. |
+| Webhook | Any URL. Gets signed JSON. |
+
+A channel's address is a credential, so it is stored in the vault with the `gateway` scope and never shown in errors. Channels only send: approvals are answered in KALYPSO. A failed delivery is retried after 2, 10 and 60 seconds, and the channel shows the last error.
+
+### Verifying webhooks
+
+Webhook requests carry two headers:
+
+- `x-kalypso-timestamp`: Unix time in seconds
+- `x-kalypso-signature`: `sha256=` followed by the hex HMAC-SHA256 of `timestamp.body`
+
+The signing secret is in the Vault; the channel's settings name it. Compute the HMAC over the timestamp, a dot and the raw body, and compare.
+
+## Desktop notifications
+
+**Settings → Preferences → Notifications** turns desktop notifications on or off for budget alerts and approval requests. In-app notices always show.

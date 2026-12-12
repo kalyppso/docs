@@ -1,0 +1,48 @@
+---
+title: "Run Claude Code as a runtime"
+description: "Run Claude Code itself, headless, in a sandbox, with KALYPSO's rules on every tool call."
+---
+
+The Claude Code runtime runs Claude Code (`claude -p`) inside a sandbox instead of KALYPSO's own runner. The agent gets Claude Code's tools and behaviour; KALYPSO keeps the sandbox, the rules, the vault and the budget around it.
+
+## What you need
+
+- An Anthropic API key, connected in **Settings → Models** (saved as `ANTHROPIC_API_KEY`, `gateway` scope).
+- A sandbox built from `ghcr.io/kalyppso/agent-runner:latest`. The image carries the Claude Code CLI that ships with the Claude Agent SDK, at the same version.
+
+Claude Code signs in only with the sandbox's gateway key. A Claude subscription login, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN`, Bedrock and Vertex settings are removed from its environment. Usage is billed to your API key and metered by the gateway.
+
+## Create the agent
+
+1. On **Crew**, choose **New agent**.
+2. Pick the sandbox and set **Runtime** to **Claude Code**.
+3. Pick a Claude model and, if you like, an effort level.
+4. Give it a task, or leave the task empty and message it later.
+
+## How it runs
+
+KALYPSO starts Claude Code with:
+
+- `--input-format stream-json --output-format stream-json`, so messages go in and transcript events come out as JSON lines
+- a `PreToolUse` hook on every tool (`matcher: "*"`) that asks KALYPSO's policy engine. If the hook or KALYPSO cannot be reached, the call is denied.
+- `--permission-mode bypassPermissions`, because KALYPSO's rules are the permission system
+- the hook passed with `--settings`, which outranks project and user settings, so a settings file the agent writes cannot turn the hook off
+- `--strict-mcp-config`, so it gets only the MCP servers KALYPSO gives it
+- `--model`, `--effort` and `--max-turns` from the agent's settings
+- telemetry, error reporting, the auto-updater and non-essential traffic turned off
+
+Its home and config folders live under `/work/.kalypso/agents/<id>/`, so a restart finds them. After a restart it resumes its previous conversation if Claude Code still has it.
+
+Skills, MCP servers and instructions are set up the same way as for the Claude Agent SDK runtime. Model calls go to `ANTHROPIC_BASE_URL`, which points at the gateway.
+
+## In the transcript
+
+The agent page shows Claude Code's stream as transcript events: start-up and retries as status lines, text, tool calls, tool output, compaction and a result. A run that stopped short (turn limit, budget) is recorded as an error first, so the Board fails the task instead of sending it to review.
+
+## When to use it
+
+| Use Claude Code when | Use the Claude Agent SDK runtime when |
+|---|---|
+| You want Claude Code's own tools and its project settings (`CLAUDE.md`, `.claude/`). | You want KALYPSO's runner and its session handling, including resuming from KALYPSO's copy of the conversation on a new sandbox. |
+
+Both take Claude models only. For other models, use the OpenAI-compatible runtime.

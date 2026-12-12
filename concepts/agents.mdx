@@ -1,0 +1,88 @@
+---
+title: "Agents and crew"
+description: "Agents run in sandboxes on one of four runtimes, supervised and restarted by KALYPSO. kalypso, the master agent, manages the rest."
+---
+
+An agent is a program that runs in a sandbox and takes messages. Your agents are on the **Crew** page. Each agent's page shows its model, sandbox, rules, secrets, prompts, skills and MCP servers, its transcript, and how full its context window is.
+
+## Runtimes
+
+| Runtime | What runs | Models |
+|---|---|---|
+| Claude Agent SDK | KALYPSO's runner drives the SDK in the sandbox. | Claude models |
+| Claude Code | Claude Code itself, headless. See [Run Claude Code as a runtime](/guides/claude-code). | Claude models |
+| Any model (OpenAI-compatible) | KALYPSO's runner with its own small tool set: `bash`, `read_file`, `write_file`, `edit_file`, `list_files`. | Any connected provider, as `provider/model` |
+| Command | Any program. Each line it prints is a transcript event; each message is written to its stdin. | Your choice |
+
+The first three need a sandbox built from `ghcr.io/kalyppso/agent-runner:latest`. On all of them, every tool call is checked against your [rules](/concepts/rules) before it runs, and model calls go through the [gateway](/concepts/gateway) with the sandbox's key.
+
+## Create an agent
+
+On **Crew**, choose **New agent**:
+
+| Field | Notes |
+|---|---|
+| Name | Letters, digits, `-` and `_`. Unique in the namespace. |
+| Sandbox | Where it runs. |
+| Role | What it does. Added to its instructions. |
+| Runtime and model | See above. For other providers, pick the provider, then pick or type the model. |
+| Effort | Model default, low, medium, high, extra high or max. Reasoning is billed as output, so lower effort costs less. Fixed for a run so the prompt cache holds. |
+| Repository | Optional. Cloned into its sandbox at start; it works on its own branch and opens pull requests. |
+| Task | Its first task. Leave it empty to give it work by message. |
+| If it stops | Restart after a crash (default), always restart, or leave it stopped. |
+| Restarts, at most | Default 3. |
+| Turns per task | Model turns for each task or message. 0 means no limit on the Claude runtimes and 200 on the OpenAI-compatible one. |
+
+## Supervision
+
+- **Restarts** back off from 1 second, doubling up to 30 seconds. After the last allowed restart the agent is marked failed with the reason, for example "gave up after 3 restart(s); last run crashed (exit 137)".
+- **Pause and resume** send SIGSTOP and SIGCONT. **Stop** sends SIGTERM, then SIGKILL after 5 seconds.
+- **Budgets.** When the gateway refuses a call for budget, the agents behind that key are paused with the reason. A namespace-wide cap pauses every running agent in the namespace.
+- **Finished work.** A finished task leaves the agent running, waiting for a message.
+- When KALYPSO quits, runs still marked running are closed as stopped on the next start.
+
+## Conversations
+
+An agent's conversation is stored by KALYPSO, not in its sandbox, in one provider-neutral shape. So a restart, a new sandbox or a different model can carry on from it.
+
+- **New conversation** closes the open one; it stays stored.
+- **Continue from…** starts an agent on a new conversation that carries on from another agent's latest summary.
+- **Long runs on OpenAI-compatible models** are kept under the model's context window: old tool results are cleared first, then the conversation is summarized. Both show in the transcript. Claude agents are never rewritten by KALYPSO; their SDK manages the history.
+
+## Instructions, prompts and memory
+
+- **Playbook** holds prompts you write once and give to any agent: personas (who an agent is) and instructions (how it works). Agents get them at their next start.
+- A repository's `AGENTS.md` reaches the prompt on every runtime. `CLAUDE.md` is read by the Claude runtimes, and the OpenAI-compatible runner adds it too.
+- Agents keep facts across runs in [Memory](/concepts/memory).
+
+## Repository-linked agents
+
+Connect a GitHub account in **Settings → Account** (sign in with GitHub, or paste a token), and choose which namespaces may use it. Then pick a repository for an agent.
+
+- At start, KALYPSO clones the repository into `/work/<name>` and checks out the agent's own branch, `agent/<name>/<task>`.
+- Git credentials never enter the sandbox. Git's credential helper asks the gateway, which answers only for that repository and after the rule check.
+- GitHub API calls go through the gateway and only reach paths under the linked repository. Writes are checked against rules and audited.
+- A `commit-msg` hook adds a `KALYPSO-Agent: <name>` trailer, and a `pre-push` hook refuses pushes to main, master and the default branch.
+
+The **Changes** page shows commits, pull requests and CI for followed repositories, and tells agent commits from human ones by that trailer or by the agent branch. GitLab projects can be followed too (Settings → Account, with a `read_api` token). Changes polls every 60 seconds; webhooks are not supported.
+
+## kalypso, the master agent
+
+Each namespace has one master agent, `kalypso`, created the first time you open **Ask**. It runs in its own sandbox (`claude-sonnet-5-5` by default; change it on its page) and uses the [`kx` command](/reference/kx-cli) to:
+
+- create, message, wait for, stop and delete agents (at most 8 of its own at once; yours do not count)
+- turn a multi-part request into a plan of tasks on the Board, with dependencies, and follow it
+- change KALYPSO's setup: sandboxes, rules, budgets, secrets, providers, skills, MCP servers, prompts and the Board
+
+Changes that narrow reach go ahead (a blocking rule, a lower cap, stopping something). Changes that widen reach wait for your yes: internet access, a higher or removed budget, a looser or deleted rule, granting a secret or MCP server, deleting an agent or sandbox. Each change is recorded in the chat with **Undo**.
+
+**Chat settings** in Ask control kalypso:
+
+- **Instructions** added to its system prompt
+- **Memory**, on or off for every agent
+- **Reply style**: concise, balanced or detailed
+- **Stop agents when their work is done**
+- **Stopping kalypso stops its agents too** (also on a new chat)
+- **kalypso can change KALYPSO's setup**: Yes, Read only, or No. Its crew and plans work either way.
+
+In Ask you can attach files, the output of a terminal pane, a Board task or a long paste. Chats are stored per namespace and can be renamed, archived, searched and deleted.

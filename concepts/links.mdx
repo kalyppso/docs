@@ -1,0 +1,35 @@
+---
+title: "Links"
+description: "Let one agent message another, and watch whether a remote address is reachable."
+---
+
+A link is permission for one agent to message another, or a reachability watch on a `host:port` elsewhere. Links are made on the **Links** page and stay inside their namespace.
+
+## Link two agents
+
+On **Links**, drag from one agent to another, click two agents in turn, or choose **New connection** and pick the two ends. A link works both ways unless you make it one-way. The page also suggests pairs to link.
+
+## How agents use a link
+
+Messages go through KALYPSO, not over a direct network path. Inside its sandbox, an agent runs:
+
+```bash
+kx link list                                  # whom it can reach
+kx link send reviewer "Please review PR #42" --wait 100
+```
+
+`send` starts the target if needed, delivers the message, and with `--wait` returns the target's answer. Without a link the request is refused, and the agent is told not to look for another way. Each agent's prompt names the agents it is linked to.
+
+## Health
+
+KALYPSO checks every link every 10 seconds and records its state, latency and, when down, the reason:
+
+- An agent link is up when both agents' sandboxes are running.
+- A remote link is up when a TCP connection to its address opens within 3 seconds.
+
+A broken link shows within about 20 seconds.
+
+## Not done yet
+
+- Tunnels to other machines (WireGuard or SSH) and a relay for peers behind NAT. A remote link today only watches reachability; it does not carry messages.
+- The **Plug-ins** page (Obsidian, Notion, GitHub and other tools as MCP servers, and "brain" memory) shows the planned catalog but cannot connect anything yet ([#28](https://github.com/kalyppso/kalypso/issues/28)). To give agents a tool today, add it as an MCP server in **Toolkit**. See [Import MCP servers and skills](/guides/mcp-and-skills).

@@ -1,0 +1,59 @@
+---
+title: "Budgets"
+description: "Cap what agents spend per namespace, agent or sandbox, per run, day or month. The gateway enforces it."
+---
+
+Every model call goes through the [gateway](/concepts/gateway), so budgets are enforced before a request is sent, not reported afterwards. Budgets are set on the **Spend** page, per namespace.
+
+## Monthly limit
+
+At the top of **Spend**, set the namespace's **Monthly limit** in USD and **Alert at**, a share of it (80% by default). Spend shows this month's total, a projection at the current pace, and daily spend per agent. 0 means no monthly limit.
+
+## Caps
+
+Choose **Add budget** to add a cap on top of the monthly limit:
+
+| Field | Options |
+|---|---|
+| Applies to | The whole namespace, one sandbox, or one gateway key you created for your own tools |
+| Cap (USD) | The amount |
+| Per | Run, day (UTC) or month |
+| When it's hit | Pause, Downgrade model, or Alert me |
+
+- **Pause.** Requests get HTTP 402 with `budget_exceeded` and a message saying which cap was hit and when requests resume. The agents behind the key are paused with a `budget:` reason. A namespace-wide cap pauses every running agent in the namespace at once.
+- **Downgrade model.** Requests keep going with the model you pick until the period resets. Only requests that open a conversation are switched; a conversation under way keeps its model, because switching would rewrite its cache and drop its reasoning.
+- **Alert me.** A notification only.
+
+To cap one agent, give it its own sandbox and cap that sandbox. A sandbox's **run** is the time since it last started, because every start gets a new gateway key.
+
+Caps stack: when several are hit, the tightest one names the reason. Because the check happens before a request is sent, one request can take spend past a cap; the next one is stopped. Each hit and the monthly heads-up notify once per period, in the app, the [Inbox](/concepts/inbox) and, if on, as a desktop notification. Today and Spend list everything currently paused and why.
+
+## Resuming
+
+Raise or remove the cap, or wait for the period to reset. In Ask, when kalypso is paused, the message box says why and links to Spend.
+
+kalypso can lower a cap or add a first one on its own. Raising or removing a cap waits for your yes.
+
+## Models without a price
+
+A model with no known price is counted as $0 and listed on Spend. With a monthly limit set, that would let spend pass the limit uncounted. Two options:
+
+- Turn on **Refuse models with no known price**. While a monthly limit is set, the gateway refuses those models with a message saying how to fix it.
+- Give the model a price in `pricing.toml` in the app data folder, next to `kalypso.db` (whose path is shown in **Settings → Data**):
+
+  ```toml
+  [models."my-model"]
+  input = 0.20    # $ per million input tokens
+  output = 0.60   # $ per million output tokens
+  ```
+
+  For a model that is free to you, use `0` for both.
+
+## Rules for single calls
+
+A **Cost per call** rule on the [Rules](/concepts/rules) page trips when a single call is estimated to cost more than an amount. Use it with Block, Ask me or Warn.
+
+## Seeing where money goes
+
+- **Spend** shows daily spend per agent, spend by model, each agent's cache hit rate and the share of output that is reasoning, and what tool output cleanup saved.
+- **Pulse** shows requests, errors, tokens, cost and latency per minute, with CPU and memory of the namespace's sandboxes, live every 2 seconds. Data is kept 30 days.
