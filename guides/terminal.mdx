@@ -10,8 +10,13 @@ The terminal app is on `main` and ships in the next release. Build it from sourc
 ```bash
 git clone https://github.com/kalyppso/kalypso
 cd kalypso/src-tauri
-cargo run --release --features tui --bin kalypso-tui
+cargo tui     # or: cargo run --release --features tui --bin kalypso-tui
 ```
+
+
+<Frame caption="Chat, with the pages in the sidebar and the model, spend and budget at its foot.">
+  <img src="/images/terminal/chat.png" alt="Chat, with the pages in the sidebar and the model, spend and budget at its foot." />
+</Frame>
 
 It keeps its data in `~/.local/share/kalypso-tui` (set `KALYPSO_DATA_DIR` to change it), so it doesn't share a store with the desktop app. `ANTHROPIC_API_KEY` connects Anthropic on first start, or connect any provider on the Models page.
 
@@ -22,14 +27,32 @@ The pages sit in a sidebar. Open one with its number, `H`/`L`, or a click. The s
 | Key | Page | What it shows |
 |---|---|---|
 | `1` | Chat | Your conversation with kalypso. |
-| `2` | Crew | Agents, their status and their last words. |
+| `2` | Crew | Agents, their status and their last words. `s` starts or stops, `r` restarts, `m` picks a model. |
 | `3` | Board | Tasks by column. `n` adds one. |
 | `4` | Playbooks | Playbooks and their runs. `r` runs one. |
 | `5` | Inbox | Approvals and notifications. |
-| `6` | Sandboxes | Sandboxes. `s` starts or stops one. |
+| `6` | Sandboxes | Sandboxes. `s` starts or stops one; `R` twice makes it again. |
 | `7` | Spend | Spend by day and by agent, against your budget. |
 | `8` | Proofs | What agents showed works, with the command and output KALYPSO saw. |
 | `9` | Models | Providers and their models. `c` connects a key, `u` uses a model. |
+| `0` | Vault | Secrets by name. `n` adds one; the value never shows again. |
+
+<Frame caption="Crew: each agent, its model and its latest run. s starts or stops, r restarts, m picks a model.">
+  <img src="/images/terminal/crew.png" alt="Crew: each agent, its model and its latest run. s starts or stops, r restarts, m picks a model." />
+</Frame>
+
+<Frame caption="The Board: tasks by column, with their checks.">
+  <img src="/images/terminal/board.png" alt="The Board: tasks by column, with their checks." />
+</Frame>
+
+<Frame caption="Models: connect a provider with its key, then pick from its models.">
+  <img src="/images/terminal/models.png" alt="Models: connect a provider with its key, then pick from its models." />
+</Frame>
+
+<Frame caption="The vault: names and scopes only. Values stay encrypted.">
+  <img src="/images/terminal/vault.png" alt="The vault: names and scopes only. Values stay encrypted." />
+</Frame>
+
 
 ## Keys
 
@@ -44,11 +67,24 @@ The pages sit in a sidebar. Open one with its number, `H`/`L`, or a click. The s
 | `ctrl-c` / `ctrl-d` / `:q` | Leave. It asks first. |
 | `?` | Every key and command. |
 
-`:theme`, `:model`, `:ns` and `:run` open a picker. `:export` saves the conversation as Markdown.
+`:theme`, `:model`, `:ns` and `:run` open a picker.
+<Frame caption="The : menu filters as you type.">
+  <img src="/images/terminal/commands.png" alt="The : menu filters as you type." />
+</Frame>
+
+<Frame caption="Settings, with , or :settings.">
+  <img src="/images/terminal/settings.png" alt="Settings, with , or :settings." />
+</Frame>
+ `:export` saves the conversation as Markdown.
 
 ## Questions and proofs
 
 When an agent needs a decision it runs `kx-ask`, and the question shows as a form: one tab per question, numbered answers, a line for your own, and Submit. `esc` puts it away and `:answer` brings it back.
+
+
+<Frame caption="Proofs: what an agent showed works, with the command and the output KALYPSO saw.">
+  <img src="/images/terminal/proofs.png" alt="Proofs: what an agent showed works, with the command and the output KALYPSO saw." />
+</Frame>
 
 Agents show work with `kx-proof run "what it proves" -- COMMAND`. KALYPSO runs the command itself, checks it against the agent's rules, hides secret values in the output, and keeps it on the Proofs page. A task's check is kept there too.
 
@@ -59,3 +95,9 @@ Ask kalypso in Chat, for example "make a reviewer agent on sonnet in a new sandb
 ## Plugins
 
 Any executable in `~/.local/share/kalypso-tui/plugins/` becomes a `:` command. Its output shows in the terminal box.
+
+## When an agent can't reach KALYPSO
+
+The terminal app uses ports 47831 to 47833, next to the desktop app's 47821 to 47823, so both can run at once. Set `KALYPSO_PORT_BASE` to move them.
+
+A microsandbox keeps the ports it was made with. If an agent stops with "This sandbox can't reach KALYPSO's gateway", its sandbox was made for other ports: on Sandboxes, select it and press `R` twice to make it again, then `r` on the agent in Crew. Making a sandbox again clears everything inside it, `/work` included.
