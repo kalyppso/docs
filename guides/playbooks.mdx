@@ -1,0 +1,97 @@
+---
+title: "Playbooks: write your own workflow"
+description: "A playbook is a way of working, written once, that KALYPSO runs the same way every time: phases, who does each one, and what has to pass before the next."
+---
+
+<Note>
+Playbooks are on `main` and ship in the next release.
+</Note>
+
+A playbook is a Markdown file with a header. The header lists the **roles** (which agent does what) and the **phases** (in order). The body holds rules every agent in the run is given. Each phase runs as tasks on the [Board](/concepts/board), and a run saves every step, so after a restart it carries on from the same phase.
+
+## Where KALYPSO reads them from
+
+| Source | Where | Can you edit it? |
+|---|---|---|
+| Built in | `feature`, `bugfix`, `refactor`, `pr-review`, `research`, `debug` | No. Copy one, rename it and save it as your own. |
+| Your namespace | Saved in KALYPSO's store | Yes. Ask kalypso in chat, for example "save this as a playbook", and paste the file. |
+| A repository | `.kalypso/playbooks/NAME.md` or `.kalypso/playbooks/NAME/playbook.md` in a GitHub repository | Yes, in the repository. KALYPSO asks you to approve each version once before it runs. |
+
+Reading a repository's playbooks needs a GitHub account connected to the namespace.
+
+## The format
+
+```markdown
+---
+name: debug
+description: Debug a problem with evidence
+roles:
+  debugger: { agent: debugger }
+phases:
+  - id: reproduce
+    role: debugger
+    produces: repro.md
+    instructions: Reproduce the problem and save it as repro.sh, a script that fails while the problem is there.
+  - id: root-cause
+    role: debugger
+    instructions: State the root cause and the evidence for it.
+    gate: { decide: "Does the evidence show this root cause, and rule out the others?" }
+    on_fail: reproduce
+    max_attempts: 2
+  - id: fix
+    role: debugger
+    instructions: Fix the root cause with the smallest change.
+    gate: { run: "sh repro.sh" }
+    max_attempts: 3
+  - id: ship
+    role: debugger
+    action: open_pr
+---
+Keep the fix as small as the bug. Explain the cause in the pull request.
+```
+
+### Roles
+
+| Field | Meaning |
+|---|---|
+| `agent` | The agent that plays the role. If no agent has that name, the run makes one. Defaults to the role's name. |
+| `model` | The model an agent made for this role uses. |
+| `parallel` | How many agents share the role's work in a `foreach` phase. |
+| `description` | What the role is for, given to the agent it makes. |
+| `tools` | The tools an agent made for this role may use. |
+
+### Phases
+
+| Field | Meaning |
+|---|---|
+| `id` | The phase's name, used by `on_fail` and `foreach`. |
+| `role` | Which role does it. |
+| `instructions` | What the agent does in this phase. |
+| `produces` | A file the phase must leave behind. |
+| `gate` | What has to pass before the next phase (see below). |
+| `max_attempts` | How many tries the gate gets. |
+| `on_fail` | The phase to go back to when a `decide` gate says no. |
+| `foreach` | `PHASE.tasks`: one task for each item in that phase's answer. |
+| `action` | `open_pr` opens a pull request with the run's work. |
+
+### Gates
+
+| Gate | What happens |
+|---|---|
+| `{ run: "CMD" }` | The command runs in the agent's sandbox and must exit 0. A failure is retried up to `max_attempts`, then the run waits for you. |
+| `{ decide: "QUESTION" }` | The role answers yes or no. A no goes back to `on_fail` with the notes. |
+| `{ decide: "QUESTION", review: ROLE }` | Another role answers instead. |
+| `{ approval: human }` | The task goes to review on the Board, for you to approve. |
+
+## Run one
+
+- **Desktop:** open **Playbooks**, pick one, and start a run with your request.
+- **Terminal app:** on the Playbooks page (`4`), pick one and press `r`, or type `:run NAME`.
+- **Chat:** ask kalypso, for example "run the bugfix playbook on the login test".
+- **kx:** `kx playbook run NAME "request"`, with `--from owner/name` for a repository's playbook.
+
+A run that waits for you shows why on the Playbooks page and on the Board. Retry the step there, or stop the run.
+
+<Tip>
+If a step fails with `authentication_failed`, the agent's model has no working key in this namespace. Connect the provider first: Models in the terminal app, or Settings in the desktop app.
+</Tip>

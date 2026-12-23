@@ -1,0 +1,36 @@
+---
+title: "Debugger mode"
+description: "A debug sandbox and an agent with the tools to find a root cause from evidence: tracing, eBPF, packet capture, debuggers and compilers."
+---
+
+<Note>
+Debugger mode is on `main` and ships in the next release.
+</Note>
+
+Debugger mode gives one agent the tools to debug with evidence instead of guesses. It has three parts:
+
+- **A debug image** (`ghcr.io/kalyppso/agent-debug`): the agent runner plus network tools (tcpdump, nmap, dig), tracing (bpftrace, strace, perf), debuggers (gdb) and compilers.
+- **A debug sandbox:** an ordinary sandbox that also gets the capabilities those tools need (`BPF`, `PERFMON`, `NET_RAW`, `NET_ADMIN`, `SYS_PTRACE`). Everything else about the sandbox stays locked down.
+- **A `debugger` preset and a `debug` playbook:** one agent in one debug sandbox, and a way of working: reproduce, investigate, find the root cause, fix, prove, open a pull request.
+
+## Set it up
+
+Ask kalypso in chat:
+
+```text
+apply the debugger preset
+```
+
+or run `kx preset apply debugger`. KALYPSO asks you first, and names the capabilities the sandbox gets. A debug sandbox is always asked about, never made quietly.
+
+Then run the playbook with your problem, for example `:run debug` in the terminal app, or ask kalypso "run the debug playbook: the API times out under load". It uses the `debugger` agent the preset made.
+
+<Warning>
+eBPF tracing sees the whole host kernel, not only the sandbox. Only approve a debug sandbox when you want that.
+</Warning>
+
+## Limits
+
+- Debug sandboxes need Docker or Podman on this machine. Other sandbox providers refuse them.
+- In an ordinary sandbox the privileged tools in the image won't start. The other tools still work.
+- If you run the `debug` playbook without applying the preset first, it makes a `debugger` agent in an ordinary sandbox.
