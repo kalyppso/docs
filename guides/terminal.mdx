@@ -1,0 +1,61 @@
+---
+title: "In a terminal"
+description: "kalypso-tui is KALYPSO in a terminal: the same core, no window, so it works over SSH too."
+---
+
+<Note>
+The terminal app is on `main` and ships in the next release. Build it from source for now.
+</Note>
+
+```bash
+git clone https://github.com/kalyppso/kalypso
+cd kalypso/src-tauri
+cargo run --release --features tui --bin kalypso-tui
+```
+
+It keeps its data in `~/.local/share/kalypso-tui` (set `KALYPSO_DATA_DIR` to change it), so it doesn't share a store with the desktop app. `ANTHROPIC_API_KEY` connects Anthropic on first start, or connect any provider on the Models page.
+
+## Pages
+
+The pages sit in a sidebar. Open one with its number, `H`/`L`, or a click. The sidebar narrows on smaller terminals and hides below 90 columns.
+
+| Key | Page | What it shows |
+|---|---|---|
+| `1` | Chat | Your conversation with kalypso. |
+| `2` | Crew | Agents, their status and their last words. |
+| `3` | Board | Tasks by column. `n` adds one. |
+| `4` | Playbooks | Playbooks and their runs. `r` runs one. |
+| `5` | Inbox | Approvals and notifications. |
+| `6` | Sandboxes | Sandboxes. `s` starts or stops one. |
+| `7` | Spend | Spend by day and by agent, against your budget. |
+| `8` | Proofs | What agents showed works, with the command and output KALYPSO saw. |
+| `9` | Models | Providers and their models. `c` connects a key, `u` uses a model. |
+
+## Keys
+
+| Key | Does |
+|---|---|
+| `i` / `esc` | Write to kalypso / back to normal mode. |
+| `j` `k` `gg` `G` | Move and scroll. |
+| `:` (or `/` in Chat) | The command menu. `ctrl-j`/`ctrl-k` move, `enter` runs, `→` completes. |
+| `,` | Settings: theme, tips, motion, mouse, sidebar, kalypso's model and effort, reply style, budget. |
+| `ctrl-t` | A terminal box in the same window. Type commands straight in. |
+| `ctrl-y` / `ctrl-n` | Approve or deny the oldest waiting approval, from any page. |
+| `ctrl-c` / `ctrl-d` / `:q` | Leave. It asks first. |
+| `?` | Every key and command. |
+
+`:theme`, `:model`, `:ns` and `:run` open a picker. `:export` saves the conversation as Markdown.
+
+## Questions and proofs
+
+When an agent needs a decision it runs `kx-ask`, and the question shows as a form: one tab per question, numbered answers, a line for your own, and Submit. `esc` puts it away and `:answer` brings it back.
+
+Agents show work with `kx-proof run "what it proves" -- COMMAND`. KALYPSO runs the command itself, checks it against the agent's rules, hides secret values in the output, and keeps it on the Proofs page. A task's check is kept there too.
+
+## Adding agents and sandboxes
+
+Ask kalypso in Chat, for example "make a reviewer agent on sonnet in a new sandbox", or apply a preset ("apply the debugger preset"). A playbook also makes the agents its roles name. The desktop app has forms for both on its Crew and Sandboxes pages.
+
+## Plugins
+
+Any executable in `~/.local/share/kalypso-tui/plugins/` becomes a `:` command. Its output shows in the terminal box.

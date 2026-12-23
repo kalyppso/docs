@@ -67,6 +67,9 @@
       {
         "group": "Guides",
         "pages": [
+          "guides/playbooks",
+          "guides/terminal",
+          "guides/debugger",
           "guides/free-model-providers",
           "guides/claude-code",
           "guides/server-mode",
