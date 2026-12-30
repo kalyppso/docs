@@ -62,7 +62,7 @@ A skill is a `SKILL.md`: what to do, and when. Agents read the description to de
 
 A skill installed from a repository is pinned to the exact commit it was read at; one from a folder records the folder. Its source shows on its card.
 
-An agent is handed at most 120 KB of skills, files included, so a larger skill can't be installed.
+Each agent gets its skills as read-only files at `/opt/kalypso/skills/<name>/`, so there is no size limit. Sandboxes on a remote engine over SSH can't mount them and get at most 120 KB of skills instead; a sandbox made before this release gets the mount when you rebuild it.
 
 ### Updates
 
