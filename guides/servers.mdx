@@ -1,0 +1,83 @@
+---
+title: "Servers"
+description: "Add the machines agents may run commands on over SSH, import them from ssh config, a CSV or an Ansible inventory, and set rules by name or tag."
+---
+
+A server is a VM, cloud instance or homelab box that belongs to one namespace. KALYPSO connects to it over SSH from the core, checks it every 5 minutes, and lets agents run commands on it with `kx-server`. Agents never see the login. Agents in other namespaces can't see the server.
+
+## Add a server
+
+On **Servers**, choose **Add server**:
+
+| Field | Notes |
+|---|---|
+| Name | How agents and rules refer to it, for example `gpu-1`. |
+| User and Host | The SSH login user and the address, for example `ubuntu` and `10.0.0.5`. |
+| Port | 22 unless you change it. |
+| Login | **SSH key** (a private key without a passphrase) or **Password**. |
+| Jump host | Another server in the same namespace to connect through, or **None: connect directly**. Up to 4 hops. |
+| Tags | Words separated by spaces, for example `prod gpu eu-west`. Rules can target servers by tag. |
+| Notes | Free text for you. |
+
+The login is saved in the vault with the `gateway` scope, as `SERVER_<ID>_KEY` or `SERVER_<ID>_PASSWORD`. It is read for each connection and never reaches a sandbox.
+
+## Import servers
+
+Choose **Import**, then one of:
+
+| Source | What is read |
+|---|---|
+| **From ~/.ssh/config** | Each host's name, address, port and user, and the key file its `IdentityFile` names, from `~/.ssh` only. |
+| **From a CSV file** | A header row `name,host,port,user,tags`. `port` and `tags` are optional; separate tags with spaces or `;`. |
+| **From an Ansible inventory** | An INI or YAML inventory. `ansible_host`, `ansible_port`, `ansible_user` and `ansible_ssh_private_key_file` are read from the host or its groups. Every group a host is in, parent groups included, becomes a tag. Ranges such as `web[01:03]` are expanded. |
+
+**Import servers** then lists what it found. Pick the ones to add, and choose the login: **Their key files** (each host's own key) or **One key for all**. Each server is checked once it's added.
+
+## Health and host keys
+
+KALYPSO checks every server every 5 minutes, and when you choose **Check now**. A check logs in and reads the OS, the architecture and which container engines are installed (Docker, Podman). The status is **Reachable**, **Unreachable** (with the reason), **Not checked yet** or **Host key changed**. The last 50 checks are kept.
+
+The first host key a server shows is pinned. If a different key shows up later, KALYPSO refuses to log in, so the login is never sent to a machine pretending to be the server. The server shows **Host key changed**, the change goes to the [Inbox](/concepts/inbox) and the audit log, and nothing connects until you choose **Trust the new host key**. Changing a server's host, port or jump host forgets its pinned key.
+
+## Agents on servers
+
+Agents run commands with `kx-server`, which ships in the agent runner image:
+
+```bash
+kx-server list                      # name, tags, status, OS and architecture
+kx-server run gpu-1 -- df -h /      # one shell line, as the server's login user
+```
+
+Each command is checked against the namespace's [rules](/concepts/rules) as a shell command first, then against rules that target servers. It runs for up to 20 seconds. The output comes back with secret values hidden, `kx-server` exits with the command's exit code, and every run is in the audit log.
+
+## Rules for servers
+
+A **Servers** rule trips on commands run on servers by name or by tag. On the **Rules** page, choose the **Servers** check and list one per line:
+
+```text
+tag:prod
+db-*
+```
+
+A line starting with `tag:` is a tag; any other line is a server name, with globs. Leave the list empty for every server.
+
+Every namespace starts with **Ask before prod servers**: ask before running anything on a server tagged `prod`. When you approve a call and remember it for the run, the approval covers that one server, not every server the rule targets.
+
+## In the terminal app
+
+The Servers page comes after Vault. Open it with `H`/`L`, a click or `:servers`.
+
+| Key | Does |
+|---|---|
+| `n` | Add the hosts in `~/.ssh/config` that name a key file and no jump host. |
+| `i` | Import from a file: an Ansible inventory, a CSV or an ssh config. Type its path, then pick the hosts. If some hosts name no key file, you are asked for one in `~/.ssh`. |
+| `c`, `r` or `enter` | Check the selected server now. |
+| `T` | Trust the new host key, when it has changed. |
+| `d` `d` | Remove the selected server. |
+
+Each server's tags show on the page. The Policies page has a form for server rules; see [In a terminal](/guides/terminal#policies).
+
+## Not done yet
+
+- Remote sandboxes and a remote shell for agents ([#72](https://github.com/kalyppso/kalypso/issues/72)).
+- Setting servers up for KALYPSO ([#133](https://github.com/kalyppso/kalypso/issues/133)).

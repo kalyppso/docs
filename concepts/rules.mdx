@@ -25,6 +25,7 @@ Checks run in the core, in this order: block, then approve, then warn. Every dec
 | Secret values | Any secret value from this namespace appearing in the call. |
 | Cost per call | A single call estimated to cost more than an amount in USD. |
 | Secret requests | On-request secrets by name or pattern (`STRIPE_*`). Warn lets matching requests run without asking; block refuses them. A request no rule matches always asks you. |
+| Servers | Commands agents run on the namespace's [servers](/guides/servers), by name (globs such as `db-*`) or by tag (`tag:prod`), one per line. Empty for every server. |
 | Plain language | Only the words. Checked by the policy judge, below. |
 
 Each rule also has a category (filesystem, network, git, secrets, spend, comms, deploy, custom), a scope (this namespace or every namespace), and targets (all agents or a list).
@@ -37,6 +38,7 @@ Each rule also has a category (filesystem, network, git, secrets, spend, comms, 
 | Egress proxy | Every outbound host from `internet` sandboxes. |
 | Secret gateway | Every `kx-secret run` request. |
 | Git credential helper and GitHub API proxy | Pushes and API writes from repository-linked agents. |
+| Servers | Every `kx-server run` command, checked as a shell command and against server rules. |
 
 ## Default rules
 
@@ -49,6 +51,7 @@ Every namespace starts, once, with these. Deleting one is respected.
 | No force-push to main (or master) | Block |
 | No pushes to main (push your own branch and open a pull request) | Block |
 | Ask before new hosts | Ask me |
+| Ask before prod servers (anything run on a server tagged `prod`) | Ask me |
 
 The known hosts for the last rule are `api.anthropic.com`, `api.openai.com`, `github.com`, `*.github.com`, `*.githubusercontent.com`, `pypi.org`, `files.pythonhosted.org` and `registry.npmjs.org`.
 
@@ -64,4 +67,6 @@ Plain-language rules are checked by a small, fast model given the action and the
 
 ## Approvals
 
-An approval appears as a prompt in the app, as a card in Ask, in the [Inbox](/concepts/inbox), and as a desktop notification if **Approval requests** is on. Answering in one place settles it everywhere. You can remember an approval for the rest of the run.
+An approval appears as a prompt in the app, as a card in Ask, in the [Inbox](/concepts/inbox), and as a desktop notification if **Approval requests** is on. Answering in one place settles it everywhere. You can remember an approval for the rest of the run. For a server rule, that covers the one server the call was for, not every server the rule targets.
+
+In the terminal app, the Policies page lists waiting calls and every rule; see [In a terminal](/guides/terminal#policies).

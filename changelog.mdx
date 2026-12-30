@@ -6,6 +6,16 @@ description: "What changed in each release. Full notes are on GitHub Releases."
 Each entry summarizes the release notes on [GitHub Releases](https://github.com/kalyppso/kalypso/releases), with links to the full comparison.
 
 <Update label="Unreleased" description="On main, in the next release">
+  - **Forks.** Fork an agent from its page or from one of your messages, with a monthly cap of its own; review and apply its changes, compare the two conversations, or promote it ([#238](https://github.com/kalyppso/kalypso/pull/238)). See [Fork an agent](/guides/forks).
+  - **Agents finish more often.** Agents quote evidence before they say they're done, a stuck detector asks for new hypotheses, notes are shown every turn, and checkpoints come at a third and two thirds of the turn limit. Board retries start in a fresh conversation with a note on what failed, at high effort, with an optional task planner, escalation model and turns per attempt. See [Board and tasks](/concepts/board#retries).
+  - **Spending less.** More tool output cleanup (lockfiles, binaries, JSON, web pages, repeated results), a loop guard warning at the third identical call, low effort first for agents on auto, and the most expensive runs and cost per completed task on Spend.
+  - **Quick decisions.** One setting and a log for the small questions the policy judge's model answers. See [Gateway](/concepts/gateway#quick-decisions).
+  - **Memory.** `AGENTS.md` on Claude Code, and a provider's embedding model as the memory recall model.
+  - **Playbooks.** Roles from `.kalypso/agents` files, more Claude Code imports, skip a phase, run from a Board task or the command palette, and a phase diagram in the editor.
+  - **Skills.** Install from a folder or any git repository with all their files, read the README first, and check all for updates.
+  - **Servers.** Import from an Ansible inventory, and rules that target servers by name or tag. See [Servers](/guides/servers).
+  - **Setup.** The setup tour outlines what it talks about, the crew gets suitable skills, and skipping makes nothing.
+  - **Terminal app.** Forks, status lines in Chat, most expensive runs, playbook skip and run from the Board, the new settings, `:decisions`, skill commands, server import with tags, and a Policies page. See [In a terminal](/guides/terminal).
   - **Server mode.** `kalypso-server` runs the core without a desktop window and serves the UI to a browser, with token sign-in. `Dockerfile` and `compose.yml` run it next to a Docker engine of its own for sandboxes ([#193](https://github.com/kalyppso/kalypso/pull/193)). See [Server mode](/guides/server-mode).
 </Update>
 

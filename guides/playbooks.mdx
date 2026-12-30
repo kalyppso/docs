@@ -54,11 +54,17 @@ Keep the fix as small as the bug. Explain the cause in the pull request.
 
 | Field | Meaning |
 |---|---|
-| `agent` | The agent that plays the role. If no agent has that name, the run makes one. Defaults to the role's name. |
+| `agent` | The agent that plays the role. If no agent has that name, the run makes one, in its own sandbox. Defaults to the role's name. |
 | `model` | The model an agent made for this role uses. |
 | `parallel` | How many agents share the role's work in a `foreach` phase. |
 | `description` | What the role is for, given to the agent it makes. |
 | `tools` | The tools an agent made for this role may use. |
+
+### Roles from agent files
+
+A phase can name a role the header doesn't write. The run then needs an agent of that name, or an agent file, `.kalypso/agents/ROLE.md`, in the playbook's repository (or in the run's repository). An agent file has the shape of a Claude Code subagent file (`.claude/agents/NAME.md`): its text becomes the new agent's persona, and its `model:` is used unless it is a Claude Code alias (`sonnet`, `opus`, `haiku`, `inherit`). With no file and no agent of that name, the run doesn't start and says what to add.
+
+KALYPSO shows the agent files a run would use (names, models, full text) and asks before it uses them. A changed file needs a new yes.
 
 ### Phases
 
@@ -83,18 +89,37 @@ Keep the fix as small as the bug. Explain the cause in the pull request.
 | `{ decide: "QUESTION", review: ROLE }` | Another role answers instead. |
 | `{ approval: human }` | The task goes to review on the Board, for you to approve. |
 
+## Write one in the app
+
+On **Playbooks**, the editor draws the phases beside the text as you type: each phase's role, its gate, and where a `decide` gate goes back to on a no. Errors show as you type.
+
+### Import from Claude Code
+
+**Import from Claude Code** turns a Claude Code file into KALYPSO setup. Pick the kind of file and paste it:
+
+| Kind of file | Becomes |
+|---|---|
+| Agent (`.claude/agents/NAME.md`) | An agent in its own sandbox, with the file's prompt as its persona. Pick its model: a Claude model id, or `provider/model`. |
+| Skill (`.claude/skills/NAME/SKILL.md`) | A skill every agent has. |
+| Command (`.claude/commands/NAME.md`) | A skill every agent has, named after the command. Give the command's name, for example `review-pr` for `/review-pr`. |
+| `AGENTS.md` | An instruction every agent is given. A second import replaces the first. |
+
 ## Run one
 
 <Frame caption="A playbook in the terminal app: its phases, their gates, and its runs.">
   <img src="/images/terminal/playbooks.png" alt="A playbook in the terminal app: its phases, their gates, and its runs." />
 </Frame>
 
-- **Desktop:** open **Playbooks**, pick one, and start a run with your request.
-- **Terminal app:** on the Playbooks page (`4`), pick one and press `r`, or type `:run NAME`.
+- **Desktop:** open **Playbooks**, pick one, and start a run with your request. **Run a playbook** is also in the command palette (`Ctrl/⌘ K`), and in a Board task's panel, where the task's title and description become the request. The **Run a playbook** dialog takes the playbook, the request, and an optional repository (`owner/name`). Agents it needs that don't exist yet are made for it.
+- **Terminal app:** on the Playbooks page (`4`), pick one and press `r`, or type `:run NAME`. A repository's playbook needs `y` to approve its version first. On the Board (`3`), `p` runs a playbook for the selected task.
 - **Chat:** ask kalypso, for example "run the bugfix playbook on the login test".
 - **kx:** `kx playbook run NAME "request"`, with `--from owner/name` for a repository's playbook.
 
 A run that waits for you shows why on the Playbooks page and on the Board. Retry the step there, or stop the run.
+
+## Skip a phase
+
+To move a run on without finishing the phase it is in, choose **Skip PHASE** in the run view. Its unfinished tasks are cancelled and the run goes on to the next phase; skipping the last phase ends the run. The phase shows as **Skipped**, and the skip is in the audit log. In the terminal app, select the playbook on the Playbooks page and press `s` twice.
 
 <Tip>
 If a step fails with `authentication_failed`, the agent's model has no working key in this namespace. Connect the provider first: Models in the terminal app, or Settings in the desktop app.

@@ -69,6 +69,12 @@ Notification channels (Slack, Discord, Teams, ntfy, webhooks) are set up on the 
 | Approval wait | 10 minutes | 1, 2, 5, 10, 15, 30 or 60 minutes. With no answer, the call is denied. |
 | Start Podman | | On Windows and macOS, start Podman's machine when KALYPSO opens and no engine is running. |
 | Policy judge | Default (Claude Haiku or GPT-4.1 mini, whichever has a key) | Per namespace. The model that checks plain-language rules. |
+| Second opinion | Off | Per namespace. The policy judge also reads every call your rules let through, and holds for your approval any that may touch secrets or destroy data. It never allows a call a rule stops. |
+| Memory recall model | On this computer | Per namespace. What finds memories by meaning: the local model, or a provider's embedding model. See [Memory](/concepts/memory#search). |
+| Quick decisions | On | Per namespace. The policy judge's model rates how hard each task is and checks whether an agent is stuck. When off, nothing is sent for these. See [Gateway](/concepts/gateway#quick-decisions). |
+| Task planner | The agent's model | Per namespace. Writes 3 to 5 steps, each with a check, into the brief before each attempt at a Board task. See [Board and tasks](/concepts/board#retries). |
+| Escalation model | Keep the agent's | Per namespace. The model a task's attempts run on after two failures. |
+| Turns per attempt | 0 | Per namespace. Model turns one attempt at a Board task may take. 0 keeps each agent's own limit. |
 | Refresh model prices | | Once a day, download LiteLLM's public price list from GitHub. Your `pricing.toml` still wins. |
 | Show code by default | Off | When off, configs, manifests and rule checks stay folded until you open them. |
 
@@ -86,13 +92,13 @@ Notification channels (Slack, Discord, Teams, ntfy, webhooks) are set up on the 
 
 ### Setup and updates
 
-**Run setup** reopens the [first-run setup](/get-started/quickstart). **Check for updates** looks for a new version; updates install when you restart.
+**Your profile → Edit profile** reopens the [setup interview](/get-started/quickstart#the-setup-interview) with your saved answers. **Run setup** reopens the [first-run setup](/get-started/quickstart). **Check for updates** looks for a new version; updates install when you restart.
 
 ## Settings elsewhere
 
 | Where | What |
 |---|---|
 | Ask → Chat settings | kalypso's instructions, memory, reply style, and what it may change. See [Agents and crew](/concepts/agents#kalypso-the-master-agent). |
-| Spend | Monthly limit, alert share, caps, refusing unpriced models, tool output cleanup rules. |
+| Spend | Monthly limit, alert share, caps, refusing unpriced models, tool output cleanup rules, keeping caches warm while agents wait. |
 | Vault → Model gateway | Gateway keys for your own scripts. |
 | `pricing.toml` | Model prices, in the app data folder. |

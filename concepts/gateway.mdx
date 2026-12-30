@@ -107,10 +107,34 @@ Before forwarding, the gateway replaces the value of every secret that sandboxes
 
 ## Spending less per task
 
-- **Tool output cleanup.** Before forwarding, the gateway tidies tool results only: colour codes, progress redraws, runs of six or more identical lines, long base64 blobs, and outputs over 40,000 characters (the first and last 15,000 are kept). File reads are never changed. Each rule can be turned off per namespace on **Spend**.
-- **Loop guard.** The sixth identical tool call in a row is refused and the agents behind that key are paused with a `stuck:` reason. Deliberate waits such as `sleep` and `kx agent wait` do not count.
-- **Effort.** Set per agent (low to max). It is fixed for a run so the prompt cache holds.
+- **Tool output cleanup.** Before forwarding, the gateway tidies tool results only, on every runtime. Each rule can be turned off per namespace on **Spend**, which also shows what each one saved:
+
+  | Rule | What it does |
+  |---|---|
+  | Colour codes | Terminal colour and cursor codes are removed. |
+  | Progress redraws | Spinners and progress bars keep only their last line. |
+  | Repeated lines | Six or more identical lines in a row become one, with a count. |
+  | Encoded blobs | Long base64 data becomes a placeholder with its size. |
+  | Binaries, lockfiles and minified code | Become a placeholder with their size. |
+  | JSON | JSON results from tools other than the shell lose the spaces and line breaks between values. |
+  | Web pages | A fetched HTML page becomes its text, without scripts, styles or tags. |
+  | Very long output | Over 40,000 characters keeps the first and last 15,000. |
+  | Repeated results | A result of 200 characters or more that is the same as an earlier one, like a file read again, points back to it. |
+
+  Every rule gives the same output for the same input, so cached prompts still match. File reads are only changed by **Repeated results**.
+- **Loop guard.** On the third identical tool call in a row, the call runs and the agent gets a warning to try a different approach. The sixth in a row is refused and the agents behind that key are paused with a `stuck:` reason. Deliberate waits such as `sleep` and `kx agent wait` do not count.
+- **Effort.** Set per agent (low to max, or auto). It is fixed for a run so the prompt cache holds. An agent on auto starts each Board task at the effort its rating picked; a retry runs at high effort in a new conversation.
+- **Room to reason.** For reasoning models on the OpenAI-compatible runtime, the output limit is kept free first when the runner decides how much history to keep.
+- **Keep caches warm while agents wait.** A Claude prompt cache expires 5 minutes after it was last used. When a run waits longer on an approval or a long command, the gateway renews the cache every 4.5 minutes for a small read charge. Turn it on or off and set **For waits up to** on **Spend**, which also shows what it cost and saved.
+
+## Quick decisions
+
+Some small questions are answered by a cheap model instead of the agent's: how hard a Board task is (simple, medium or hard, for agents on auto effort, shown in the transcript as `routed: …`), whether an agent that has made 30 tool calls is still making progress, and the second opinion on rule checks. The namespace's [policy judge](/concepts/rules#the-policy-judge) model answers them, with a confidence from 0 to 1. Its calls are metered and count toward budgets.
+
+To answer, it reads the task or the agent's last steps. To keep that from being sent, turn off **Quick decisions** in **Settings → Preferences → Agents and safety** (on by default). Then tasks use the model's default effort and only the fixed loop guard runs. The second opinion has its own switch, **Second opinion**, in the same place.
+
+Every answer is logged with its kind, where it was asked, the answer, the confidence, the model and the cost. In the terminal app, `:decisions` shows the last 30.
 
 ## Not done yet
 
-Provider profiles ([#138](https://github.com/kalyppso/kalypso/issues/138)): cache keep-alive, provider cache hints and batch APIs.
+- Tool definitions loaded on demand, and batch APIs for background work ([#131](https://github.com/kalyppso/kalypso/issues/131)).

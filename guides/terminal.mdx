@@ -22,20 +22,22 @@ It keeps its data in `~/.local/share/kalypso-tui` (set `KALYPSO_DATA_DIR` to cha
 
 ## Pages
 
-The pages sit in a sidebar. Open one with its number, `H`/`L`, or a click. The sidebar narrows on smaller terminals and hides below 90 columns.
+The pages sit in a sidebar. Open one with its number, `H`/`L`, a click, or `:` and its name (`:servers`, `:policies`). Servers and Policies have no number. The sidebar narrows on smaller terminals and hides below 90 columns.
 
 | Key | Page | What it shows |
 |---|---|---|
 | `1` | Chat | Your conversation with kalypso. |
-| `2` | Crew | Agents, their status and their last words. `s` starts or stops, `r` restarts, `m` picks a model. |
-| `3` | Board | Tasks by column. `n` adds one. |
-| `4` | Playbooks | Playbooks and their runs. `r` runs one. |
+| `2` | Crew | Agents, their status and their last words. `s` starts or stops, `r` restarts, `m` picks a model, `f` forks. See [Forks](#forks). |
+| `3` | Board | Tasks by column. `n` adds one. `p` runs a playbook for the selected task, with its title and description as the request. |
+| `4` | Playbooks | Playbooks and their runs. `r` runs one, `x` stops its run, `s` twice skips the phase its run is in. |
 | `5` | Inbox | Approvals and notifications. |
 | `6` | Sandboxes | Sandboxes. `s` starts or stops one; `R` twice makes it again. |
-| `7` | Spend | Spend by day and by agent, against your budget. |
+| `7` | Spend | Spend by day, by agent and by model, against your budget, and the five most expensive runs of the last 30 days with why. |
 | `8` | Proofs | What agents showed works, with the command and output KALYPSO saw. |
 | `9` | Models | Providers and their models. `n` adds a key, `u` uses a model. |
 | `0` | Vault | Secrets by name. `n` adds one; the value never shows again. |
+| | Servers | Servers, their tags and status. `i` imports from a file. See [Servers](/guides/servers#in-the-terminal-app). |
+| | Policies | Calls waiting for approval, then every rule. See [Policies](#policies). |
 
 <Frame caption="Crew: each agent, its model and its latest run. s starts or stops, r restarts, m picks a model.">
   <img src="/images/terminal/crew.png" alt="Crew: each agent, its model and its latest run. s starts or stops, r restarts, m picks a model." />
@@ -61,7 +63,7 @@ The pages sit in a sidebar. Open one with its number, `H`/`L`, or a click. The s
 | `i` / `esc` | Write to kalypso / back to normal mode. |
 | `j` `k` `gg` `G` | Move and scroll. |
 | `:` (or `/` in Chat) | The command menu. `ctrl-j`/`ctrl-k` move, `enter` runs, `→` completes. |
-| `,` | Settings: theme, tips, motion, mouse, sidebar, kalypso's model and effort, reply style, budget. |
+| `,` | Settings. See [Settings](#settings). |
 | `ctrl-t` | A terminal box in the same window. Type commands straight in. |
 | `ctrl-y` / `ctrl-n` | Approve or deny the oldest waiting approval, from any page. |
 | `ctrl-c` / `ctrl-d` / `:q` | Leave. It asks first. |
@@ -76,6 +78,57 @@ The pages sit in a sidebar. Open one with its number, `H`/`L`, or a click. The s
   <img src="/images/terminal/settings.png" alt="Settings, with , or :settings." />
 </Frame>
  `:export` saves the conversation as Markdown.
+
+## Settings
+
+`,` or `:settings` opens Settings. `ctrl-j`/`ctrl-k` move, `enter` changes a row, `esc` closes.
+
+| Row | What it changes |
+|---|---|
+| Theme, tips, quote, reduce motion, mouse, sidebar, ask before leaving | This app only. |
+| Start sandboxes when kalypso opens | Starts the namespace's sandboxes at launch. |
+| kalypso's model, kalypso's effort, reply style | kalypso, the master agent. |
+| kalypso may manage KALYPSO | `full`, `read` or `off`. See [Agents and crew](/concepts/agents#kalypso-the-master-agent). |
+| kalypso's memory, stop agents when their work is done, stopping kalypso stops its crew | The same switches as Chat settings in the desktop app. |
+| Memory recall model | What finds memories by meaning: **on this computer**, or a provider's embedding model. See [Memory](/concepts/memory#search). |
+| Quick decisions | Whether the policy judge's model sizes tasks and spots stuck agents. See [Gateway](/concepts/gateway#quick-decisions). |
+| Task planner, Escalation model, Turns per attempt | How Board tasks are retried. See [Board and tasks](/concepts/board#retries). |
+| Monthly budget, Namespace | The namespace's monthly limit, and which namespace is open. |
+
+## Status lines in Chat
+
+When an agent's runner adds a note, it shows in Chat as a line starting with `──`, in yellow: the agent looks stuck, a retry, a summary of a long conversation. Start-up notes stay faint.
+
+## Forks
+
+On Crew, `f` forks the selected agent, `v` compares a fork with its parent in the terminal box, and `P` twice promotes a fork over its parent. `:fork` forks the agent Chat is talking to. See [Fork an agent](/guides/forks#in-the-terminal-app).
+
+## Skills
+
+| Command | Does |
+|---|---|
+| `:skill-add` | Install skills. Type a folder, a git URL or `owner/repo`, then a branch, tag or commit (`enter` for the default branch), then pick the skills. |
+| `:skill-updates` | Check every installed skill's source for a newer version. |
+| `:skill-update` | Update what `:skill-updates` found: pick one, or `* all`. `:skill-update NAME` updates one. |
+
+See [Import MCP servers and skills](/guides/mcp-and-skills#skills).
+
+## Policies
+
+The Policies page shows calls waiting for approval at the top, then every rule that applies in the namespace, with its kind and what it checks.
+
+| Key | Does |
+|---|---|
+| `y` / `x` | Approve or deny the selected waiting call. |
+| `enter` | Show the selected rule's text and check. `esc` or `h` folds it. |
+| `n` | A new server rule: its name, server names (globs like `db-*`), tags, and what happens (`approve` asks you, `block` never runs it, `warn` runs it and logs a warning). |
+| `d` `d` | Delete the selected rule. |
+
+Other kinds of rule are made in the desktop app or by asking kalypso. See [Rules](/concepts/rules).
+
+## Quick decisions
+
+`:decisions` lists the last 30 quick decisions in the namespace in the terminal box: when, where it was asked, about what, the answer and how sure, the model and the cost. See [Gateway](/concepts/gateway#quick-decisions).
 
 ## Questions and proofs
 

@@ -68,12 +68,14 @@
         "group": "Guides",
         "pages": [
           "guides/playbooks",
+          "guides/forks",
           "guides/terminal",
           "guides/debugger",
           "guides/free-model-providers",
           "guides/claude-code",
           "guides/server-mode",
           "guides/mcp-and-skills",
+          "guides/servers",
           "guides/budgets"
         ]
       },

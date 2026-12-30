@@ -57,15 +57,31 @@ A skill is a `SKILL.md`: what to do, and when. Agents read the description to de
 ### Add a skill
 
 - **Add skill.** Paste a `SKILL.md` or upload the file. The name and description come from its front matter if it has one.
-- **From GitHub.** Give `owner/repo`, a subfolder, or a github.com link, and optionally a tag, branch or commit (the latest release by default). KALYPSO reads every `SKILL.md` it finds in the public repository, lets you pick, and pins each to the exact commit.
-- **Official.** The **Official** tab lists KALYPSO's own skills from [kalyppso/skills](https://github.com/kalyppso/skills).
+- **Install.** Give a folder on this computer (its full path), a git URL, or `owner/repo` for GitHub, and optionally a **Version**: a branch, tag or full commit (the default branch otherwise). Choose **Look up**. KALYPSO reads every folder that holds a `SKILL.md`; each is a skill, and every other file in its folder goes with it (except `.git`, links, and the folders of skills inside it). Before you install, read each skill's `SKILL.md`, its README and the repository's README, and see which other files come with it. Pick the skills and choose **Install**.
+- **Official.** The **Official** tab lists KALYPSO's own skills from [kalyppso/skills](https://github.com/kalyppso/skills). **Update available** shows when yours differs from the catalog's.
 
-A skill added from GitHub keeps its source. The refresh button checks the source for a newer version and shows the changes before replacing it; edits you made are replaced.
+A skill installed from a repository is pinned to the exact commit it was read at; one from a folder records the folder. Its source shows on its card.
+
+An agent is handed at most 120 KB of skills, files included, so a larger skill can't be installed.
+
+### Updates
+
+**Check all for updates** reads every skill's source again (a repository at its default branch) and lists the skills whose `SKILL.md` or other files changed, with the changes to `SKILL.md` and the names of other files that changed. Choose **Update** on one, or **Update all**. The refresh button on a skill's card checks only that skill.
+
+Updating replaces any edits you made to the skill. Its name, who has it and whether it's on stay the same. Agents get the new version when they next start.
+
+### In the terminal app
+
+`:skill-add` installs from a folder, a git URL or `owner/repo`. `:skill-updates` checks every skill's source, and `:skill-update` applies what it found, one skill or `* all`. See [In a terminal](/guides/terminal#skills).
 
 ### How agents get skills
 
+Each skill reaches the agent at its next start, as its own folder with `SKILL.md` and its other files.
+
 - **Claude runtimes:** skills are written to the agent's own config folder and enabled exactly as given.
 - **OpenAI-compatible runtime:** skills are written to its state folder and listed in its instructions, to open when a task matches.
+
+A file path that would leave the skill's folder is skipped. `SKILL.md` loses its load-time `!` commands and its `allowed-tools`, so every tool a skill uses goes through your [rules](/concepts/rules).
 
 ## Not done yet
 

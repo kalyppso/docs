@@ -24,7 +24,7 @@ Choose **Add budget** to add a cap on top of the monthly limit:
 - **Downgrade model.** Requests keep going with the model you pick until the period resets. Only requests that open a conversation are switched; a conversation under way keeps its model, because switching would rewrite its cache and drop its reasoning.
 - **Alert me.** A notification only.
 
-To cap one agent, give it its own sandbox and cap that sandbox. A sandbox's **run** is the time since it last started, because every start gets a new gateway key.
+To cap one agent, give it its own sandbox and cap that sandbox. A [fork](/guides/forks) can get its own monthly cap when you make it; it is the same kind of cap, on the fork's sandbox. A sandbox's **run** is the time since it last started, because every start gets a new gateway key.
 
 Caps stack: when several are hit, the tightest one names the reason. Because the check happens before a request is sent, one request can take spend past a cap; the next one is stopped. Each hit and the monthly heads-up notify once per period, in the app, the [Inbox](/concepts/inbox) and, if on, as a desktop notification. Today and Spend list everything currently paused and why.
 
@@ -56,4 +56,6 @@ A **Cost per call** rule on the [Rules](/concepts/rules) page trips when a singl
 ## Seeing where money goes
 
 - **Spend** shows daily spend per agent, spend by model, each agent's cache hit rate and the share of output that is reasoning, and what tool output cleanup saved.
+- **Most expensive runs** on Spend lists the costliest runs of the last 30 days, with the models they used, when they last made a request, and why they cost what they did: the number of requests, the largest context, failed requests that were retried, and loop guard pauses. Its header shows the cost per completed Board task: what every task that ended in the last 30 days cost, failed ones included, divided by the tasks done.
+- In the terminal app, Spend (`7`) shows the five most expensive runs and the cost per done task.
 - **Pulse** shows requests, errors, tokens, cost and latency per minute, with CPU and memory of the namespace's sandboxes, live every 2 seconds. Data is kept 30 days.

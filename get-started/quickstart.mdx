@@ -3,7 +3,7 @@ title: "Quickstart: first agent"
 description: "From a fresh install to an agent working in a sandbox, in four steps."
 ---
 
-The first time KALYPSO opens, it shows **Set up KALYPSO**: four steps that end with an agent running in a sandbox. You can skip it and reopen it later from **Settings → Preferences → Setup → Run setup**. Each step checks the real state, so it picks up where you left off.
+The first time KALYPSO opens, it asks a few questions and proposes a starting setup (see [The setup interview](#the-setup-interview) below). The four steps on this page are the **First-run setup**: they end with an agent running in a sandbox. Open it from **Settings → Preferences → Setup → Run setup**. Each step checks the real state, so it picks up where you left off.
 
 KALYPSO starts with two namespaces, `personal` and `work`. Setup works in the one you are in. See [Namespaces](/concepts/namespaces).
 
@@ -24,9 +24,23 @@ KALYPSO starts with two namespaces, `personal` and `work`. Setup works in the on
   </Step>
 </Steps>
 
+## The setup interview
+
+On first launch, **Set up KALYPSO** asks about you, your models, where your code lives, how careful agents should be, what they may spend, and how you like answers. Your answers stay on this machine. **Skip question** moves on; **Skip setup** closes it.
+
+**Your setup** then lists what your answers lead to: a crew of agents, rules, how long held calls wait, spending caps, a playbook prompt called "How I like answers", and a memory note about you. Nothing is made until you choose **Apply**. Untick anything you don't want.
+
+- Each agent gets up to three skills already in Toolkit that suit its role. Only skills given to chosen agents are matched; skills for every agent already reach it.
+- If some parts don't apply, the rest stay in place. Fix what the details say and choose **Apply again**.
+- **Start empty**, or **Skip setup**, makes nothing. The app works empty, and the interview doesn't open again.
+
+When it's done, **Ask kalypso** opens Ask with a first task, and **Show me around first** plays a short spoken tour. While it plays, the tour outlines the part of the page it talks about (the Ask box, the Board, Rules, the Vault, Sandboxes) with a note beside it.
+
+To change your answers later, open **Settings → Preferences → Setup → Your profile → Edit profile**, or **Edit your profile** in the command palette (`Ctrl/⌘ K`). **Play the tour** in the command palette plays the tour again.
+
 ## What happens when it works
 
-- Every tool call `scout` makes is checked against the namespace's [rules](/concepts/rules) first. Five default rules are in place: never reveal secrets, stay inside `/work` and `/tmp`, no force-push to main, no pushes to main, and ask before new hosts.
+- Every tool call `scout` makes is checked against the namespace's [rules](/concepts/rules) first. Six default rules are in place: never reveal secrets, stay inside `/work` and `/tmp`, no force-push to main, no pushes to main, ask before new hosts, and ask before running anything on a server tagged `prod`.
 - A call held by an **Ask me** rule waits for you in the app, in the Inbox and as a desktop notification. With no answer in 10 minutes (the default), it is denied.
 - Every model call goes through the [gateway](/concepts/gateway), which meters it. Open **Spend** to see the cost.
 
