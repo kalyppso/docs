@@ -3,9 +3,16 @@ title: "In a terminal"
 description: "kalypso-tui is KALYPSO in a terminal: the same core, no window, so it works over SSH too."
 ---
 
-<Note>
-The terminal app is on `main` and ships in the next release. Build it from source for now.
-</Note>
+Install it on Linux or macOS (on Windows, inside WSL):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kalyppso/kalypso/main/install.sh | sh
+kalypso-tui
+```
+
+The script downloads the build for your system from the newest release, checks its SHA-256 and puts `kalypso-tui` in `~/.local/bin`. `KALYPSO_INSTALL_DIR` picks another folder and `KALYPSO_VERSION=v0.1.5-beta` a specific release. On Fedora, RHEL or openSUSE, each release also has a `kalypso-tui-*.rpm`.
+
+From the source:
 
 ```bash
 git clone https://github.com/kalyppso/kalypso
