@@ -26,7 +26,7 @@ On **Crew**, choose **New agent**:
 | Sandbox | Where it runs. |
 | Role | What it does. Added to its instructions. |
 | Runtime and model | See above. For other providers, pick the provider, then pick or type the model. |
-| Effort | Model default, low, medium, high, extra high or max. Reasoning is billed as output, so lower effort costs less. Fixed for a run so the prompt cache holds. |
+| Effort | Model default, low, medium, high, extra high or max, or **Auto**: each Board task is rated and starts a new conversation at the effort it needs (see [Quick decisions](/concepts/gateway#quick-decisions)). Reasoning is billed as output, so lower effort costs less. Fixed for a run so the prompt cache holds. |
 | Repository | Optional. Cloned into its sandbox at start; it works on its own branch and opens pull requests. |
 | Task | Its first task. Leave it empty to give it work by message. |
 | If it stops | Restart after a crash (default), always restart, or leave it stopped. |
@@ -47,7 +47,22 @@ An agent's conversation is stored by KALYPSO, not in its sandbox, in one provide
 
 - **New conversation** closes the open one; it stays stored.
 - **Continue from…** starts an agent on a new conversation that carries on from another agent's latest summary.
-- **Long runs on OpenAI-compatible models** are kept under the model's context window: old tool results are cleared first, then the conversation is summarized. Both show in the transcript. Claude agents are never rewritten by KALYPSO; their SDK manages the history.
+- **Long runs on OpenAI-compatible models** are kept under the model's context window: old tool results are cleared first, then the conversation is summarized. Both show in the transcript. A provider that answers that the request is too long gets one forced summary and one retry. Claude agents are never rewritten by KALYPSO; their SDK manages the history.
+- **Fork** copies an agent and its conversation, up to a point you pick, into a sandbox of its own. See [Fork an agent](/guides/forks).
+
+## Keeping runs on track
+
+Agents on the OpenAI-compatible runtime get extra help to finish, so weaker models don't stall, loop or claim work they haven't shown:
+
+- **Evidence before done.** An agent that stops without a tool call after working on a task is asked once to quote the output that shows the work is done.
+- **Stuck detector.** The same action with the same result 3 times, the same error 3 times, two actions alternating over 6 steps, or 8 steps with nothing new: the agent is asked for new hypotheses. The second time, it is told it can ask you with `kx-ask`.
+- **Its own notes.** An agent can keep notes in `notes.md` in its state folder, `/work/.kalypso/agents/<id>/`. They are shown at the end of every prompt.
+- **Checkpoints.** At a third and two thirds of its turn limit, the agent is asked what is verified, what is left, and whether its approach works.
+- **Long output** keeps its first third and last two thirds; shell output keeps its end, where errors and test summaries are.
+
+A stuck agent, and clearing or summarizing a long conversation, show in the transcript as status lines, and in the terminal app's Chat as yellow `──` lines.
+
+On every runtime, the gateway warns an agent on the third identical tool call in a row and pauses it on the sixth. Rule warnings reach the agent with the tool result; Claude agents see them too. See [Gateway](/concepts/gateway#spending-less-per-task).
 
 ## Instructions, prompts and memory
 

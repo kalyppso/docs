@@ -18,7 +18,8 @@ docs.json        site config: theme, colours, logo, navigation
 index.mdx        introduction
 get-started/     install and quickstart
 concepts/        namespaces, sandboxes, gateway, rules, vault, agents, board, links, inbox, memory
-guides/          free model providers, Claude Code, server mode, MCP and skills, budgets
+guides/          playbooks, forks, terminal app, debugger, free model providers, Claude Code,
+                 server mode, MCP and skills, servers, budgets
 reference/       kx CLI, settings, data, architecture, security
 changelog.mdx    release notes
 logo/, favicon.png

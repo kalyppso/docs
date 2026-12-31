@@ -1,0 +1,72 @@
+---
+title: "Fork an agent"
+description: "Copy an agent and its conversation into a sandbox of its own, try another approach, then compare, apply its changes or promote it."
+---
+
+<Note>
+Forks ship in the next release.
+</Note>
+
+A fork is a new agent made from an existing one. It gets the parent's settings and its conversation, up to a point you pick, in a sandbox of its own. The parent keeps working undisturbed. Use a fork to try a different model or approach on the same problem without losing what the parent has done.
+
+## What a fork gets
+
+| | The fork |
+|---|---|
+| Settings | A copy of the parent's: role, model, restart policy, turns. You can change them in the fork dialog. |
+| Conversation | The parent's conversation up to the end of the turn you pick, or all of it. |
+| Sandbox | A new one: a copy of the parent's `/work`, or a fresh sandbox. |
+| Gateway key | Its own, so its spend is counted on its own. |
+| Secrets | None of the parent's secret grants. Grant again what it needs. |
+| Budget | Optionally a monthly cap of its own, next to the namespace's budget. |
+
+kalypso, the master agent, can't be forked.
+
+## Make a fork
+
+In the desktop app, on **Crew**, open the agent:
+
+- **Fork** at the top of its page forks the whole conversation, or any point you pick in the dialog.
+- **Fork from here** on one of your messages in its transcript forks up to the reply to that message.
+
+The agent needs a sandbox before it can be forked.
+
+The **Fork** dialog has these fields:
+
+| Field | Notes |
+|---|---|
+| Name | The fork's name. |
+| Workspace | **Copy of /work** or **Fresh sandbox**. |
+| Conversation | **All of it**, or **Up to:** one of your messages. The fork's conversation ends with the reply to it. |
+| Role and Model | Start from the parent's. Change the model here to try another one. |
+| If it stops, Restarts at most, Turns per task | As for any agent. See [Agents and crew](/concepts/agents#create-an-agent). |
+| Monthly cap ($) | Optional. The fork's sandbox pauses when it has spent this much in a month. It also counts against the namespace's budget. |
+
+The cap is a pause rule on the fork's sandbox. It shows on **Spend** with the other caps. See [Budgets](/guides/budgets).
+
+## Work with a fork
+
+A fork's page has a **Fork** section that names its parent and has three buttons:
+
+- **Review changes** lists the files the fork changed in its `/work` since it was made, each with a diff from the parent's version. Pick files and choose **Apply** to copy them into the parent's `/work`. A file the parent also changed since the fork is marked, and applying replaces the parent's version.
+- **Compare** shows both conversations side by side, from the fork point on.
+- **Promote** makes the fork take the parent's place. The parent is stopped, renamed `<name>-archived` and never restarted, and the fork gets the parent's name. KALYPSO asks before it does this.
+
+On **Crew**, a fork shows "Fork of" its parent under its name.
+
+## In the terminal app
+
+On the Crew page (`2`), select an agent:
+
+| Key | Does |
+|---|---|
+| `f` | Fork it. Pick the whole conversation or one of your messages, then type a monthly cap in dollars, or press `enter` for none. |
+| `v` | On a fork: show both conversations since the fork in the terminal box. |
+| `P` `P` | On a fork: promote it over its parent. Press `P` once to see what will happen, again to do it. |
+
+`:fork` forks the agent Chat is talking to (pick one with `:talk` first). The terminal app names the fork `<name>-fork` and gives it a copy of `/work` and the parent's other settings.
+
+## Limits
+
+- Reviewing and applying changes copies files between the two `/work` folders. It doesn't merge: a picked file replaces the parent's.
+- Compare needs agents on a model runtime; command agents have no conversation to show.

@@ -1,9 +1,9 @@
 ---
 title: "kx CLI"
-description: "The commands agents use inside their sandbox to talk to KALYPSO: kx, kx-agent and kx-secret."
+description: "The commands agents use inside their sandbox to talk to KALYPSO: kx, kx-agent, kx-server and kx-secret."
 ---
 
-`kx`, `kx-agent` and `kx-secret` ship in the agent runner image (`ghcr.io/kalyppso/agent-runner`). They run inside a sandbox, not on your computer. They talk to KALYPSO over the gateway socket (or the relay) with the sandbox's gateway key. KALYPSO does the work and checks who is asking; the CLI only asks.
+`kx`, `kx-agent`, `kx-server` and `kx-secret` ship in the agent runner image (`ghcr.io/kalyppso/agent-runner`). They run inside a sandbox, not on your computer. They talk to KALYPSO over the gateway socket (or the relay) with the sandbox's gateway key. KALYPSO does the work and checks who is asking; the CLI only asks.
 
 `kx-agent` is the same program as `kx`: `kx agent list` and `kx-agent list` are the same command. Run `kx help` for the list.
 
@@ -13,6 +13,7 @@ description: "The commands agents use inside their sandbox to talk to KALYPSO: k
 |---|---|
 | `kx memory ...`, `kx link ...` | Any agent |
 | `kx-secret run ...` | Any agent, for `on-request` secrets |
+| `kx-server ...` | Any agent, on the namespace's servers |
 | `kx agent ...`, plans and tasks, and every other `kx` area | The namespace's master agent, kalypso, only |
 
 Every change is written to the audit log. Changes that widen reach wait for your approval; a refusal comes back as a 403 that the agent is told not to work around.
@@ -34,7 +35,7 @@ kx agent start NAME | stop NAME | delete NAME
 
 ```text
 kx agent plan "what the whole request is"          # start a plan; prints its ID
-kx agent task PLAN_ID AGENT "step" --brief "what done looks like" [--after TASK_ID,...]
+kx agent task PLAN_ID AGENT "step" --brief "what done looks like" [--after TASK_ID,...] [--verify "CMD"]
 kx agent plan-wait PLAN_ID [--timeout S]           # wait until every step has finished
 kx agent plan-show PLAN_ID
 kx agent task-wait TASK_ID | task-show TASK_ID | task-log TASK_ID
@@ -43,7 +44,7 @@ kx agent steer PLAN_ID "new instructions"
 kx agent plan-stop PLAN_ID
 ```
 
-See [Board and tasks](/concepts/board#plans-from-kalypso).
+`--verify` gives a step a check command that must exit 0 in the agent's sandbox for the step to count as done, and 3 attempts. See [Board and tasks](/concepts/board#plans-from-kalypso).
 
 ## Memory
 
@@ -103,6 +104,15 @@ kx insight spend [--days N] | audit [--limit N]
 - `kx secret request` shows you a password field in Ask. The value goes straight to the vault; kalypso only learns the secret exists.
 - Whether kalypso may use these at all is set in Ask's **Chat settings → kalypso can change KALYPSO's setup**: Yes, Read only (list and show only) or No.
 - Each change appears in the chat as a card with **Undo**. A deleted sandbox, a secret you added and a task that moved on cannot be undone; the card says why.
+
+## kx-server
+
+```text
+kx-server list
+kx-server run NAME -- command [args...]
+```
+
+Runs one shell line on the namespace's server `NAME`, as its login user, for up to 20 seconds, once your rules allow it. Any agent can use it. See [Servers](/guides/servers#agents-on-servers).
 
 ## kx-secret
 

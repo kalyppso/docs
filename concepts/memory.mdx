@@ -24,7 +24,18 @@ kx memory forget 42
 kx memory list
 ```
 
-Search is full-text (BM25 with stemming): it finds exact identifiers and paths such as `STRIPE_TEST_KEY`, and word forms (deploys, deploy). Saving something that mostly matches a memory the agent can already see (70% of words or more) updates that memory instead of adding a copy. Every change is audited.
+Saving something that mostly matches a memory the agent can already see (70% of words or more) updates that memory instead of adding a copy. Every change is audited.
+
+## Search
+
+Recall searches two ways and merges the results:
+
+- **Full text** (BM25 with stemming) finds exact identifiers and paths such as `STRIPE_TEST_KEY`, and word forms (deploys, deploy).
+- **Meaning** (embeddings) finds memories that share no words with the search.
+
+By default the embedding model runs on this computer: a small model downloaded once, checked, then used offline. To use a provider's embedding model instead, pick it in **Settings → Preferences → Agents and safety → Memory recall model** (models with "embed" in their name, from connected providers other than Anthropic). It uses your key for that provider, and its calls are metered as `memory` and count toward the namespace's budget. Memories are embedded again with the new model on the next search. If the provider fails, that search uses full text only.
+
+In the terminal app, the same choice is **Memory recall model** in Settings (`,`).
 
 ## The Memory page
 
@@ -37,5 +48,4 @@ Search is full-text (BM25 with stemming): it finds exact identifiers and paths s
 
 ## Not done yet
 
-- Semantic search with a local embedding model, merged with the full-text search.
 - Notes apps and wikis as a shared "brain" through Plug-ins.

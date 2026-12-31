@@ -32,11 +32,39 @@ If the task has a check command, the brief tells the agent to run it. When the a
 - A failure with attempts left sends the task back to the queue. The next brief includes the last 4 KB of output and asks the agent to explain the failure first and not to edit tests to pass.
 - At the attempt limit the task fails with `check failed after N attempts`.
 
+## Retries
+
+KALYPSO, not the model, decides when a task is done: its check command passes, or you approve it in review. When an attempt fails and attempts are left, the task goes back to the queue and the next attempt is set up to do better:
+
+- **A fresh start.** A retry after a failure starts a new conversation. The brief carries a note, `The last attempt failed:` with the reason and the end of what the agent said. A failed check keeps its own note with the check's output. A retry after your **Request changes** keeps the conversation.
+- **More effort.** On a retry, an agent whose effort is auto, low or medium runs at high. An agent on auto effort starts its first attempt at the effort its task was rated for (see [Quick decisions](/concepts/gateway#quick-decisions)). An agent on the model's default effort is left alone.
+- **A plan.** With a task planner set, one call before each attempt writes 3 to 5 numbered steps, each with a check, into the brief.
+- **A stronger model.** With an escalation model set, the attempt after two failed ones runs on it, if the agent's runtime can run that model.
+- **A turn budget.** With turns per attempt set, an attempt that reaches the limit ends as failed with the reason and is retried. An agent's own lower limit wins.
+
+These apply to agents on a model. Command agents are retried as they are.
+
+### Settings
+
+In **Settings → Preferences → Agents and safety**, per namespace:
+
+| Setting | Default | Notes |
+|---|---|---|
+| Task planner | The agent's model | The model that writes the steps. A strong model is best; it is asked once per attempt, metered as `task planner`. If it can't be reached or the budget blocks it, the attempt goes on without a plan. |
+| Escalation model | Keep the agent's | The model for attempts after two failures. Claude models run on the Claude runtimes, others as `provider/model`. |
+| Turns per attempt | 0 | Model turns one attempt may take. 0 keeps each agent's own limit. |
+
+In the terminal app, the same three rows are in Settings (`,`).
+
 ## Review
 
 **Approve** moves the task to done. **Request changes** needs a note; the task goes back to queued and the note is sent with the next attempt.
 
 You can drag a card to any column except Running, which only the Board sets. Tasks that were running when KALYPSO quit are marked failed on the next start.
+
+## Run a playbook from a task
+
+In a task's panel, **Run a playbook** opens **Run a playbook** with the task's title and description as the request. In the terminal app, select the task on the Board and press `p`. See [Playbooks](/guides/playbooks#run-one).
 
 ## Time and cost
 
@@ -47,7 +75,7 @@ Each card shows time and cost added up over attempts, and the pull request the a
 When you ask kalypso for something with several parts, it can make a **plan**: tasks for several agents, each with `--after` dependencies. These tasks show on the Board like any other.
 
 - A step starts only when everything it depends on is done. A step whose dependency failed is skipped, with the reason.
-- A failed attempt is retried once.
+- A failed attempt is retried once. A step kalypso gives a check (`kx agent task ... --verify "CMD"`) gets 3 attempts, like a Board task with a check command.
 - kalypso's steps go straight to done when answered, because kalypso merges the results. Tasks you create still go to review.
 
 Ask shows the chat's plans above the message box, with each step's agent and state, and **Retry** and **Cancel**. While a plan runs you can steer it with new instructions, cancel one step, stop the whole plan, remove a waiting step, or give a step to another agent.
